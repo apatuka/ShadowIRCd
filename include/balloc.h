@@ -1,3 +1,4 @@
+/* Modified 2026-12-18 for the ShadowIRCd 4.0-1 Windows and Linux port. */
 /*
  *  ircd-hybrid: an advanced Internet Relay Chat Daemon(ircd).
  *  balloc.h: The ircd block allocator header.
@@ -26,10 +27,6 @@
 #define INCLUDED_blalloc_h
 
 #include "setup.h"
-
-#ifdef WINDOWS_COMPILE
-#define NOBALLOC
-#endif
 
 #ifndef NOBALLOC
 

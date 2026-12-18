@@ -1,3 +1,4 @@
+/* Modified 2026-12-18 for the ShadowIRCd 4.0-1 Windows and Linux port. */
 /*
  * A rewrite of Darren Reeds original res.c As there is nothing
  * left of Darrens original code, this is now licensed by the hybrid group.
@@ -183,15 +184,15 @@ start_resolver(void)
 {
 	irc_res_init();
 
-	if(ResolverFileDescriptor < 0)
+	if(ResolverFileDescriptor < 0 && irc_nscount > 0)
 	{
 		ResolverFileDescriptor = comm_open(irc_nsaddr_list[0].ss.ss_family,
 						   SOCK_DGRAM, 0, "Resolver socket");
-		set_non_blocking(ResolverFileDescriptor);
+		if(ResolverFileDescriptor < 0)
+			return;
 		/* At the moment, the resolver FD data is global .. */
 		comm_setselect(ResolverFileDescriptor, FDLIST_SERVICE, COMM_SELECT_READ,
 			       res_readreply, NULL, 0);
-		eventAdd("timeout_resolver", timeout_resolver, NULL, 1);
 	}
 }
 
@@ -205,6 +206,7 @@ init_resolver(void)
 	srand48(CurrentTime);
 #endif
 	start_resolver();
+	eventAdd("timeout_resolver", timeout_resolver, NULL, 1);
 	return (ResolverFileDescriptor);
 }
 
@@ -367,12 +369,12 @@ send_res_msg(const char *msg, int len, int rcount)
 	/* RES_PRIMARY option is not implemented
 	 * if (res.options & RES_PRIMARY || 0 == max_queries)
 	 */
-	if(max_queries == 0)
-		max_queries = 1;
+	if(max_queries == 0 || ResolverFileDescriptor < 0)
+		return 0;
 
 	for(i = 0; i < max_queries; i++)
 	{
-		if(sendto(ResolverFileDescriptor, msg, len, 0,
+		if(socket_call(sendto, ResolverFileDescriptor, msg, len, 0,
 			  (struct sockaddr *) &(irc_nsaddr_list[i]),
 			  irc_nsaddr_list[i].ss_len) == len)
 			++sent;
@@ -771,7 +773,7 @@ res_readreply(int fd, void *data)
 
 	assert(fd == ResolverFileDescriptor);
 
-	rc = recvfrom(ResolverFileDescriptor, buf, sizeof(buf), 0, (struct sockaddr *) &lsin, &len);
+	rc = socket_call(recvfrom, ResolverFileDescriptor, buf, sizeof(buf), 0, (struct sockaddr *) &lsin, &len);
 
 	/* Re-schedule a read *after* recvfrom, or we'll be registering
 	 * interest where it'll instantly be ready for read :-) -- adrian

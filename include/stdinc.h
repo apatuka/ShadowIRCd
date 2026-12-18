@@ -1,3 +1,4 @@
+/* Modified 2026-12-18 for the ShadowIRCd 4.0-1 Windows and Linux port. */
 /*
  *  shadowircd: an advanced Internet Relay Chat Daemon(ircd).
  *  stdinc.h: Pull in all of the necessary system headers
@@ -30,7 +31,6 @@
 #include "setup.h"
 #endif
 
-#include "pcre.h"
 
 #include "defaults.h"
 
@@ -132,14 +132,20 @@
 #include <execinfo.h>
 #endif
 
-#ifndef _WIN32
-#ifdef HAVE_ERRNO_H
 #include <errno.h>
-#else
-extern int errno;
+#include <stdint.h>
+#ifdef _WIN32
+#include <sys/stat.h>
+#include <sys/time.h>
+#include <process.h>
+#ifndef MAXPATHLEN
+#define MAXPATHLEN MAX_PATH
 #endif
-#else
-#define errno WSAGetLastError();
+#include <limits.h>
+typedef uint16_t in_port_t;
+typedef uint16_t u_int16_t;
+typedef uint32_t u_int32_t;
+char *crypt(const char *pw, const char *salt);
 #endif
 
 #ifdef HAVE_LIBCRYPTO

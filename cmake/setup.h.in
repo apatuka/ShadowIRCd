@@ -1,0 +1,58 @@
+#ifndef SHADOW_SETUP_H
+#define SHADOW_SETUP_H
+
+#ifndef SHADOW_MODULE
+#define STATIC_MODULES 1
+#endif
+#define IRCD_PREFIX "."
+#define NICKLEN 21
+#define TOPICLEN 450
+#define MAXCONN 4096
+#define HASHSIZE 32768
+#define NICKNAMEHISTORYLENGTH 15000
+#define CHANNEL_HEAP_SIZE 1024
+#define BAN_HEAP_SIZE 1024
+#define CLIENT_HEAP_SIZE 1024
+#define LCLIENT_HEAP_SIZE 512
+#define USER_HEAP_SIZE 1024
+#define DNODE_HEAP_SIZE 2048
+#define SNODE_HEAP_SIZE 2048
+#define TOPIC_HEAP_SIZE 1024
+#define LINEBUF_HEAP_SIZE 512
+
+#define HAVE_STDDEF_H 1
+#define HAVE_STDLIB_H 1
+#define HAVE_STDINT_H 1
+#define HAVE_INTTYPES_H 1
+#define HAVE_UNISTD_H 1
+#define HAVE_UINTPTR_T 1
+#define HAVE_STRING_H 1
+#define HAVE_STRINGS_H 1
+#define STRING_WITH_STRINGS 1
+#define HAVE_ERRNO_H 1
+#define HAVE_SNPRINTF 1
+#define HAVE_VSNPRINTF 1
+#define HAVE_STRTOK_R 1
+#define HAVE_STRUCT_SOCKADDR_STORAGE 1
+#define HAVE_STRUCT_ADDRINFO 1
+#define HAVE_SYS_STAT_H 1
+#define HAVE_SYS_TYPES_H 1
+
+#ifdef _WIN32
+#define SELECT_TYPE "WSAPoll"
+#define PATH_DEVNULL "NUL"
+#define NO_INET_ATON 1
+#else
+#define SELECT_TYPE "poll"
+#define PATH_DEVNULL "/dev/null"
+#define HAVE_CRYPT_H 1
+#define HAVE_MMAP 1
+#define HAVE_LIBGEN_H 1
+#define HAVE_BASENAME 1
+#define HAVE_LRAND48 1
+#define HAVE_SRAND48 1
+#define HAVE_SYS_RESOURCE_H 1
+#define HAVE_SYS_PARAM_H 1
+#define HAVE_SYS_WAIT_H 1
+#endif
+#endif

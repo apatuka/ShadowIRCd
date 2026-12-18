@@ -1,3 +1,4 @@
+/* Modified 2026-12-18 for the ShadowIRCd 4.0-1 Windows and Linux port. */
 /*
  *  shadowircd: an advanced Internet Relay Chat Daemon(ircd).
  *  defaults.h: The ircd defaults header for values and paths.
@@ -54,7 +55,11 @@
 #define MODPATH IRCD_PREFIX "/modules/"
 
 /* files */
-#define SPATH   BINPATH "/ircd"                 /* ircd executable */
+#ifdef _WIN32
+#define SPATH   BINPATH "ircd.exe"
+#else
+#define SPATH   BINPATH "ircd"
+#endif
 #define SLPATH  BINPATH "/servlink"             /* servlink executable */
 #define CPATH   ETCPATH "/ircd.conf"            /* ircd.conf file */
 #define KPATH   ETCPATH "/kline.conf"           /* kline file */

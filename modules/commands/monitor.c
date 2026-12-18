@@ -1,3 +1,4 @@
+/* Modified 2026-12-18 for the ShadowIRCd 4.0-1 Windows and Linux port. */
 /*
  * m_monitor.c: Implements tcm/Sentinel-like user searching functionality
  * 
@@ -43,7 +44,7 @@
 #include "msg.h"
 #include "parse.h"
 #include "modules.h"
-#include <regex.h>
+#include "irc_regex.h"
 #include "handlers.h"
 
 static void mo_ulist(struct Client *client_p, struct Client *source_p,
@@ -265,29 +266,18 @@ static void
 ul_local_regex(struct Client *client_p, struct Client *source_p,
     char *pattern, int lim, unsigned int flags)
 {
-	int retval;
+	char errbuf[BUFSIZE];
 	dlink_node *dl;
 	struct Client *target_p;
-	regex_t reg;
+	struct irc_regex *reg;
 	int count = 0;
 	char userhost[USERLEN + HOSTLEN + 3];
 
-	if (flags & UL_INSEN) {
-		retval =
-		    regcomp(&reg, pattern,
-		    REG_EXTENDED | REG_ICASE | REG_NOSUB);
-	} else {
-		retval = regcomp(&reg, pattern, REG_EXTENDED | REG_NOSUB);
-	}
-
-	if (retval != 0) {
-		char errbuf[BUFSIZE];
-
-		regerror(retval, &reg, errbuf, BUFSIZE);
+	reg = irc_regex_compile(pattern, flags & UL_INSEN, errbuf, sizeof(errbuf));
+	if (!reg) {
 		sendto_one(source_p,
 		    ":%s NOTICE %s :ULIST regular expression error: %s",
 		    me.name, source_p->name, errbuf);
-		regfree(&reg);
 		return;
 	}
 	DLINK_FOREACH(dl, local_client_list.head) {
@@ -297,6 +287,7 @@ ul_local_regex(struct Client *client_p, struct Client *source_p,
 			sendto_one(source_p,
 			    ":%s NOTICE %s :ULIST limit reached, %d clients "
 			    "shown", me.name, source_p->name, count);
+			irc_regex_free(reg);
 			return;
 		}
 		snprintf(userhost, sizeof(userhost), "%s@%s",
@@ -304,7 +295,7 @@ ul_local_regex(struct Client *client_p, struct Client *source_p,
 		/*
 		 * Using no flags here 
 		 */
-		if (regexec(&reg, userhost, 0, NULL, 0) == 0) {
+		if (irc_regex_match(reg, userhost)) {
 			count++;
 			sendto_one(source_p,
 			    ":%s NOTICE %s :User %d: %s (%s@%s) [%s]", me.name,
@@ -315,7 +306,7 @@ ul_local_regex(struct Client *client_p, struct Client *source_p,
 	}
 	sendto_one(source_p, ":%s NOTICE %s :End of ULIST.", me.name,
 	    source_p->name);
-	regfree(&reg);
+	irc_regex_free(reg);
 }
 
 static void
@@ -371,30 +362,19 @@ static void
 ul_global_regex(struct Client *client_p, struct Client *source_p,
     char *pattern, int lim, unsigned int flags)
 {
-	int retval;
+	char errbuf[BUFSIZE];
 	dlink_node *dl;
 	struct Client *target_p;
-	regex_t reg;
+	struct irc_regex *reg;
 	int count = 0;
 	char userhost[USERLEN + HOSTLEN + 3];
 	char osbuffer[BUFSIZE];
 
-	if (flags & UL_INSEN) {
-		retval =
-		    regcomp(&reg, pattern,
-		    REG_EXTENDED | REG_ICASE | REG_NOSUB);
-	} else {
-		retval = regcomp(&reg, pattern, REG_EXTENDED | REG_NOSUB);
-	}
-
-	if (retval != 0) {
-		char errbuf[BUFSIZE];
-
-		regerror(retval, &reg, errbuf, BUFSIZE);
+	reg = irc_regex_compile(pattern, flags & UL_INSEN, errbuf, sizeof(errbuf));
+	if (!reg) {
 		sendto_one(source_p,
 		    ":%s NOTICE %s :ULIST regular expression error: %s",
 		    me.name, source_p->name, errbuf);
-		regfree(&reg);
 		return;
 	}
 	snprintf(osbuffer, sizeof(osbuffer), "[GLOBAL][REGEX]%s %s",
@@ -410,6 +390,7 @@ ul_global_regex(struct Client *client_p, struct Client *source_p,
 			sendto_one(source_p,
 			    ":%s NOTICE %s :ULIST limit reached, %d clients "
 			    "shown", me.name, source_p->name, count);
+			irc_regex_free(reg);
 			return;
 		}
 		snprintf(userhost, sizeof(userhost), "%s@%s",
@@ -417,7 +398,7 @@ ul_global_regex(struct Client *client_p, struct Client *source_p,
 		/*
 		 * Using no flags here 
 		 */
-		if (regexec(&reg, userhost, 0, NULL, 0) == 0) {
+		if (irc_regex_match(reg, userhost)) {
 			count++;
 			sendto_one(source_p,
 			    ":%s NOTICE %s :User %d: %s (%s@%s) [%s]", me.name,
@@ -428,7 +409,7 @@ ul_global_regex(struct Client *client_p, struct Client *source_p,
 	}
 	sendto_one(source_p, ":%s NOTICE %s :End of ULIST.", me.name,
 	    source_p->name);
-	regfree(&reg);
+	irc_regex_free(reg);
 }
 
 static void
@@ -562,28 +543,17 @@ static void
 nl_local_regex(struct Client *client_p, struct Client *source_p,
     char *pattern, int lim, unsigned int flags)
 {
-	int retval;
+	char errbuf[BUFSIZE];
 	dlink_node *dl;
 	struct Client *target_p;
-	regex_t reg;
+	struct irc_regex *reg;
 	int count = 0;
 
-	if (flags & UL_INSEN) {
-		retval =
-		    regcomp(&reg, pattern,
-		    REG_EXTENDED | REG_ICASE | REG_NOSUB);
-	} else {
-		retval = regcomp(&reg, pattern, REG_EXTENDED | REG_NOSUB);
-	}
-
-	if (retval != 0) {
-		char errbuf[BUFSIZE];
-
-		regerror(retval, &reg, errbuf, BUFSIZE);
+	reg = irc_regex_compile(pattern, flags & UL_INSEN, errbuf, sizeof(errbuf));
+	if (!reg) {
 		sendto_one(source_p,
 		    ":%s NOTICE %s :NLIST regular expression error: %s",
 		    me.name, source_p->name, errbuf);
-		regfree(&reg);
 		return;
 	}
 	DLINK_FOREACH(dl, local_client_list.head) {
@@ -593,12 +563,13 @@ nl_local_regex(struct Client *client_p, struct Client *source_p,
 			sendto_one(source_p,
 			    ":%s NOTICE %s :NLIST limit reached, %d clients "
 			    "shown", me.name, source_p->name, count);
+			irc_regex_free(reg);
 			return;
 		}
 		/*
 		 * Using no flags here 
 		 */
-		if (regexec(&reg, target_p->name, 0, NULL, 0) == 0) {
+		if (irc_regex_match(reg, target_p->name)) {
 			count++;
 			sendto_one(source_p,
 			    ":%s NOTICE %s :User %d: %s (%s@%s) [%s]", me.name,
@@ -609,7 +580,7 @@ nl_local_regex(struct Client *client_p, struct Client *source_p,
 	}
 	sendto_one(source_p, ":%s NOTICE %s :End of NLIST.", me.name,
 	    source_p->name);
-	regfree(&reg);
+	irc_regex_free(reg);
 }
 
 static void
@@ -650,29 +621,18 @@ static void
 nl_global_regex(struct Client *client_p, struct Client *source_p,
     char *pattern, int lim, unsigned int flags)
 {
-	int retval;
+	char errbuf[BUFSIZE];
 	dlink_node *dl;
 	struct Client *target_p;
-	regex_t reg;
+	struct irc_regex *reg;
 	int count = 0;
 	char osbuffer[BUFSIZE];
 
-	if (flags & UL_INSEN) {
-		retval =
-		    regcomp(&reg, pattern,
-		    REG_EXTENDED | REG_ICASE | REG_NOSUB);
-	} else {
-		retval = regcomp(&reg, pattern, REG_EXTENDED | REG_NOSUB);
-	}
-
-	if (retval != 0) {
-		char errbuf[BUFSIZE];
-
-		regerror(retval, &reg, errbuf, BUFSIZE);
+	reg = irc_regex_compile(pattern, flags & UL_INSEN, errbuf, sizeof(errbuf));
+	if (!reg) {
 		sendto_one(source_p,
 		    ":%s NOTICE %s :NLIST regular expression error: %s",
 		    me.name, source_p->name, errbuf);
-		regfree(&reg);
 		return;
 	}
 	snprintf(osbuffer, BUFSIZE, "[GLOBAL][REGEX]%s %s",
@@ -688,12 +648,13 @@ nl_global_regex(struct Client *client_p, struct Client *source_p,
 			sendto_one(source_p,
 			    ":%s NOTICE %s :NLIST limit reached, %d clients "
 			    "shown", me.name, source_p->name, count);
+			irc_regex_free(reg);
 			return;
 		}
 		/*
 		 * Using no flags here 
 		 */
-		if (regexec(&reg, target_p->name, 0, NULL, 0) == 0) {
+		if (irc_regex_match(reg, target_p->name)) {
 			count++;
 			sendto_one(source_p,
 			    ":%s NOTICE %s :User %d: %s (%s@%s) [%s]", me.name,
@@ -704,7 +665,7 @@ nl_global_regex(struct Client *client_p, struct Client *source_p,
 	}
 	sendto_one(source_p, ":%s NOTICE %s :End of NLIST.", me.name,
 	    source_p->name);
-	regfree(&reg);
+	irc_regex_free(reg);
 }
 
 static void
@@ -838,27 +799,17 @@ static void
 gl_local_regex(struct Client *client_p, struct Client *source_p,
     char *pattern, int lim, unsigned int flags)
 {
-	int retval;
+	char errbuf[BUFSIZE];
 	dlink_node *dl;
 	struct Client *target_p;
-	regex_t reg;
+	struct irc_regex *reg;
 	int count = 0;
 
-	if (flags & UL_INSEN) {
-		retval =
-		    regcomp(&reg, pattern,
-		    REG_EXTENDED | REG_ICASE | REG_NOSUB);
-	} else {
-		retval = regcomp(&reg, pattern, REG_EXTENDED | REG_NOSUB);
-	}
-	if (retval != 0) {
-		char errbuf[BUFSIZE];
-
-		regerror(retval, &reg, errbuf, BUFSIZE);
+	reg = irc_regex_compile(pattern, flags & UL_INSEN, errbuf, sizeof(errbuf));
+	if (!reg) {
 		sendto_one(source_p,
 		    ":%s NOTICE %s :GLIST regular expression error: %s",
 		    me.name, source_p->name, errbuf);
-		regfree(&reg);
 		return;
 	}
 	DLINK_FOREACH(dl, local_client_list.head) {
@@ -868,12 +819,13 @@ gl_local_regex(struct Client *client_p, struct Client *source_p,
 			sendto_one(source_p,
 			    ":%s NOTICE %s :GLIST limit reached, %d clients "
 			    "shown", me.name, source_p->name, count);
+			irc_regex_free(reg);
 			return;
 		}
 		/*
 		 * Using no flags here 
 		 */
-		if (regexec(&reg, target_p->info, 0, NULL, 0) == 0) {
+		if (irc_regex_match(reg, target_p->info)) {
 			count++;
 			sendto_one(source_p,
 			    ":%s NOTICE %s :User %d: %s (%s@%s) [%s]", me.name,
@@ -884,7 +836,7 @@ gl_local_regex(struct Client *client_p, struct Client *source_p,
 	}
 	sendto_one(source_p, ":%s NOTICE %s :End of GLIST.", me.name,
 	    source_p->name);
-	regfree(&reg);
+	irc_regex_free(reg);
 }
 
 static void
@@ -924,29 +876,18 @@ static void
 gl_global_regex(struct Client *client_p, struct Client *source_p,
     char *pattern, int lim, unsigned int flags)
 {
-	int retval;
+	char errbuf[BUFSIZE];
 	dlink_node *dl;
 	struct Client *target_p;
-	regex_t reg;
+	struct irc_regex *reg;
 	int count = 0;
 	char osbuffer[BUFSIZE];
 
-	if (flags & UL_INSEN) {
-		retval =
-		    regcomp(&reg, pattern,
-		    REG_EXTENDED | REG_ICASE | REG_NOSUB);
-	} else {
-		retval = regcomp(&reg, pattern, REG_EXTENDED | REG_NOSUB);
-	}
-
-	if (retval != 0) {
-		char errbuf[BUFSIZE];
-
-		regerror(retval, &reg, errbuf, BUFSIZE);
+	reg = irc_regex_compile(pattern, flags & UL_INSEN, errbuf, sizeof(errbuf));
+	if (!reg) {
 		sendto_one(source_p,
 		    ":%s NOTICE %s :GLIST regular expression error: %s",
 		    me.name, source_p->name, errbuf);
-		regfree(&reg);
 		return;
 	}
 	snprintf(osbuffer, sizeof(osbuffer), "[GLOBAL][REGEX]%s %s",
@@ -962,12 +903,13 @@ gl_global_regex(struct Client *client_p, struct Client *source_p,
 			sendto_one(source_p,
 			    ":%s NOTICE %s :GLIST limit reached, %d clients "
 			    "shown", me.name, source_p->name, count);
+			irc_regex_free(reg);
 			return;
 		}
 		/*
 		 * Using no flags here 
 		 */
-		if (regexec(&reg, target_p->info, 0, NULL, 0) == 0) {
+		if (irc_regex_match(reg, target_p->info)) {
 			count++;
 			sendto_one(source_p,
 			    ":%s NOTICE %s :User %d: %s (%s@%s) [%s]", me.name,
@@ -978,7 +920,7 @@ gl_global_regex(struct Client *client_p, struct Client *source_p,
 	}
 	sendto_one(source_p, ":%s NOTICE %s :End of GLIST.", me.name,
 	    source_p->name);
-	regfree(&reg);
+	irc_regex_free(reg);
 }
 
 static void

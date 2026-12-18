@@ -1,3 +1,4 @@
+/* Modified 2026-12-18 for the ShadowIRCd 4.0-1 Windows and Linux port. */
 /*
  *  ircd-hybrid: an advanced Internet Relay Chat Daemon(ircd).
  *  memory.c: Memory utilities.
@@ -74,7 +75,7 @@ MyFree(void *x)
 void
 _DupString(char **x, const char *y)
 {
-	(*x) = malloc(strlen(y) + 1);
+	(*x) = MyMalloc(strlen(y) + 1);
 	strcpy((*x), y);
 }
 

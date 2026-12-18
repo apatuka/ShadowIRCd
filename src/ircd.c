@@ -1,3 +1,4 @@
+/* Modified 2026-12-18 for the ShadowIRCd 4.0-1 Windows and Linux port. */
 /*
  *  shadowircd: an advanced Internet Relay Chat Daemon(ircd).
  *  ircd.c: Starts up and runs the ircd.
@@ -23,7 +24,11 @@
  */
 
 #include "stdinc.h"
+#ifdef _WIN32
+#include <psapi.h>
+#else
 #include "rlimits.h"
+#endif
 #include "s_user.h"
 #include "tools.h"
 #include "ircd.h"
@@ -141,6 +146,12 @@ int rehashed_xlines = 0;
 static unsigned long
 get_vm_top(void)
 {
+#ifdef _WIN32
+	PROCESS_MEMORY_COUNTERS counters;
+	if(GetProcessMemoryInfo(GetCurrentProcess(), &counters, sizeof(counters)))
+		return (unsigned long)counters.WorkingSetSize;
+	return 0;
+#else
 	/*
 	 * NOTE: sbrk is not part of the ANSI C library or the POSIX.1 standard
 	 * however it seems that everyone defines it. Calling sbrk with a 0
@@ -154,6 +165,7 @@ get_vm_top(void)
 
 	void *vptr = sbrk(0);
 	return ((unsigned long) vptr);
+#endif
 }
 
 /*
@@ -162,7 +174,8 @@ get_vm_top(void)
 unsigned long
 get_maxrss(void)
 {
-	return (get_vm_top() - initialVMTop);
+	unsigned long current = get_vm_top();
+	return current > initialVMTop ? current - initialVMTop : 0;
 }
 
 /*
@@ -171,7 +184,7 @@ get_maxrss(void)
 static void
 print_startup(int pid)
 {
-	printf("\nRunning in %s mode from %s.\n",
+	printf("\nRunning in %s mode from %s\n",
 	       !server_state.foreground ? "background" : "foreground", ConfigFileEntry.dpath);
 }
 
@@ -209,6 +222,7 @@ init_sys(void)
 #endif
 }
 
+#ifndef _WIN32
 static void
 make_daemon(void)
 {
@@ -227,6 +241,7 @@ make_daemon(void)
 
 	setsid();
 }
+#endif
 
 static int printVersion = 0;
 
@@ -457,7 +472,15 @@ check_pidfile(const char *filename)
 		{
 			pidfromfile = atoi(buff);
 
-			if(!kill(pidfromfile, 0))
+#ifdef _WIN32
+			HANDLE process = OpenProcess(SYNCHRONIZE, FALSE, (DWORD)pidfromfile);
+			int running = process && WaitForSingleObject(process, 0) == WAIT_TIMEOUT;
+			if(process)
+				CloseHandle(process);
+			if(running)
+#else
+			if(pidfromfile > 0 && !kill(pidfromfile, 0))
+#endif
 			{
 				/* log(L_ERROR, "Server is already running"); */
 				printf("ircd: daemon is already running\n");
@@ -498,6 +521,9 @@ setup_corefile(void)
 int
 main(int argc, char *argv[])
 {
+#ifdef _WIN32
+	server_state.foreground = 1;
+#else
 	/* Check to see if the user is running
 	 * us as root, which is a nono
 	 */
@@ -506,6 +532,7 @@ main(int argc, char *argv[])
 		fprintf(stderr, "Don't run ircd as root!!!\n");
 		return (-1);
 	}
+#endif
 
 	/* save server boot time right away, so getrusage works correctly */
 	set_time();
@@ -519,7 +546,7 @@ main(int argc, char *argv[])
 	ServerRunning = 0;
 
 	/* It ain't random, but it ought to be a little harder to guess */
-	srand(SystemTime.tv_sec ^ (SystemTime.tv_usec | (getpid() << 20)));
+	srand(SystemTime.tv_sec ^ (SystemTime.tv_usec | ((unsigned)getpid() << 20)));
 	memset(&me, 0, sizeof(me));
 	memset(&meLocalUser, 0, sizeof(meLocalUser));
 	me.localClient = &meLocalUser;
@@ -536,8 +563,9 @@ main(int argc, char *argv[])
 	ConfigFileEntry.cresvfile = CRESVPATH;	/* channel resv file      */
 	ConfigFileEntry.nresvfile = NRESVPATH;	/* nick resv file         */
 	myargv = argv;
+#ifndef _WIN32
 	umask(077);		/* better safe than sorry --SRB */
-
+#endif
 	parseargs(&argc, &argv, myopts);
 
 	build_version();
@@ -564,9 +592,11 @@ main(int argc, char *argv[])
 	if(testing_conf)
 		server_state.foreground = 1;
 
+#ifndef _WIN32
 	if(!server_state.foreground)
 		make_daemon();
 	else
+#endif
 		print_startup(getpid());
 
 #ifdef HAVE_LIBCRYPTO

@@ -1,3 +1,4 @@
+/* Modified 2026-12-18 for the ShadowIRCd 4.0-1 Windows and Linux port. */
 /* This code is in the public domain.
  * $Nightmare: nightmare/include/config.h,v 1.32.2.2.2.2 2002/07/02 03:41:28 ejb Exp $
  * $Id: newconf.h 191 2005-04-11 19:35:42Z nenolod $
@@ -76,6 +77,8 @@ int add_conf_item (const char *, const char *, int, void (*)(void *));
 int remove_conf_item (const char *, const char *);
 void conf_report_error (const char *, ...);
 void newconf_init (void);
+void conf_transport_begin(void);
+void conf_transport_finish(int cold);
 int conf_start_block (const char *, const char *);
 int conf_end_block (struct TopConf *);
 int conf_call_set (struct TopConf *, const char *, conf_parm_t *, int);

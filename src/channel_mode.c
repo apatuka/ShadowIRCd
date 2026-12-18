@@ -1,3 +1,4 @@
+/* Modified 2026-12-18 for the ShadowIRCd 4.0-1 Windows and Linux port. */
 /*
  *  shadowircd: an advanced Internet Relay Chat Daemon(ircd).
  *  channel_mode.c: Controls modes on channels.
@@ -586,7 +587,7 @@ chm_owneronly(struct Client *client_p, struct Client *source_p,
 {
 	long mode_type;
 
-	mode_type = (long) d;
+	mode_type = (intptr_t) d;
 
 	if(alev < CHACCESS_CHANOWNER)
 	{
@@ -639,7 +640,7 @@ chm_simple(struct Client *client_p, struct Client *source_p,
 {
 	long mode_type;
 
-	mode_type = (long) d;
+	mode_type = (intptr_t) d;
 
 	/* dont allow halfops to set +-p, as this controls whether they can set
 	 * +-h or not.. all other simple modes are ok   
@@ -704,7 +705,7 @@ chm_operonly(struct Client *client_p, struct Client *source_p,
 {
 	long mode_type;
 
-	mode_type = (long) d;
+	mode_type = (intptr_t) d;
 
 	/* dont allow halfops to set +-p, as this controls whether they can set
 	 * +-h or not.. all other simple modes are ok   

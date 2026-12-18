@@ -1,3 +1,4 @@
+/* Modified 2026-12-18 for the ShadowIRCd 4.0-1 Windows and Linux port. */
 /*
  *  ircd-hybrid: an advanced Internet Relay Chat Daemon(ircd).
  *  restart.c: Functions to allow the ircd to restart.
@@ -57,8 +58,14 @@ server_reboot(void)
 
 	ilog(L_NOTICE, "Restarting server... (%s)", SPATH);
 
+#ifdef _WIN32
+	for(i = 0; i <= highest_fd; ++i)
+		if(fd_table[i].flags.open)
+			fd_close(i);
+#else
 	for(i = 3; i < HARD_FDLIMIT; ++i)
 		close(i);
+#endif
 
 	unlink(pidFileName);
 	execv(SPATH, myargv);

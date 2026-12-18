@@ -1,3 +1,4 @@
+/* Modified 2026-12-18 for the ShadowIRCd 4.0-1 Windows and Linux port. */
 /*
  * $Id: patricia.h 191 2005-04-11 19:35:42Z nenolod $
  * Dave Plonka <plonka@doit.wisc.edu>
@@ -17,8 +18,14 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/types.h>
+#ifdef _WIN32
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#else
 #include <netinet/in.h>
 #include <arpa/inet.h>
+#include <sys/socket.h>
+#endif
 #include <assert.h>
 #ifndef TESTING
 #include "client.h"
@@ -48,8 +55,6 @@ typedef void (*void_fn_t) ();
 #define MAXLINE 1024
 #define BIT_TEST(f, b)  ((f) & (b))
 
-#include <netinet/in.h>
-#include <sys/socket.h>
 
 typedef struct _prefix_t
 {

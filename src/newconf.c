@@ -1,3 +1,4 @@
+/* Modified 2026-12-18 for the ShadowIRCd 4.0-1 Windows and Linux port. */
 /*
  * shadowircd: an advanced internet relay chat daemon
  * 
@@ -8,6 +9,8 @@
  */
 
 #include "stdinc.h"
+#include "irc_tls.h"
+#include "oper_hash.h"
 
 #ifdef HAVE_LIBCRYPTO
 #include <openssl/pem.h>
@@ -647,6 +650,8 @@ conf_end_oper(struct TopConf *tc)
 		MyFree(yy_conf->name);
 		DupString(yy_conf->name, conf_cur_block_name);
 	}
+	if (!(yy_aconf->flags & CONF_FLAGS_ENCRYPTED) || !oper_hash_valid(yy_aconf->passwd))
+		conf_report_error("Operator requires encrypted = yes and a valid Argon2id hash from operhash");
 	if (EmptyString(yy_conf->name)) {
 		conf_report_error("Ignoring operator block -- missing name");
 		return 0;
@@ -810,59 +815,119 @@ conf_set_oper_encrypted(void *data)
 		yy_aconf->flags &= ~CONF_FLAGS_ENCRYPTED;
 }
 
-static char    *listener_address;
+/* Defer binding until the entire file has selected one transport. */
+static struct {
+    int port;
+    char address[64];
+} endpoints[64];
+static int endpoint_count, block_start, use_tls, config_invalid;
+static char listener_address[64];
+static char cert_path[1024], key_path[1024];
 
-static int
-conf_begin_listen(struct TopConf *tc)
+void conf_transport_begin(void)
 {
-	listener_address = NULL;
-	return 0;
+    endpoint_count = config_invalid = 0;
+    use_tls = -1;
+    cert_path[0] = key_path[0] = 0;
 }
 
-static int
-conf_end_listen(struct TopConf *tc)
+static int conf_begin_listen(struct TopConf *tc)
 {
-	MyFree(listener_address);
-	listener_address = NULL;
-	return 0;
+    block_start = endpoint_count;
+    listener_address[0] = 0;
+    return 0;
 }
 
-static void
-conf_set_listen_port(void *data)
+static int conf_end_listen(struct TopConf *tc)
 {
-	conf_parm_t    *args = data;
-
-	for (; args; args = args->next) {
-		if ((args->type & CF_MTYPE) != CF_INT) {
-			conf_report_error("listener::port argument is not an integer "
-					  "-- ignoring.");
-			continue;
-		}
-		add_listener(args->v.number, listener_address, 0);
-	}
+    int i;
+    if (block_start == endpoint_count)
+        conf_report_error("listen requires a port or sslport");
+    for (i = block_start; i < endpoint_count; i++)
+        strlcpy(endpoints[i].address, listener_address, sizeof(endpoints[i].address));
+    return 0;
 }
 
-static void
-conf_set_listen_sslport(void *data)
+static void queue_ports(conf_parm_t *args, int tls)
 {
-	conf_parm_t    *args = data;
-
-	for (; args; args = args->next) {
-		if ((args->type & CF_MTYPE) != CF_INT) {
-			conf_report_error("listener::sslport argument is not an integer "
-					  "-- ignoring.");
-			continue;
-		}
-		add_listener(args->v.number, listener_address, 
-				LISTENER_HINT_SSL);
-	}
+    if (use_tls != -1 && use_tls != tls) {
+        conf_report_error("Choose exactly one listener mode (port or sslport)");
+        return;
+    }
+    use_tls = tls;
+    for (; args; args = args->next) {
+        if ((args->type & CF_MTYPE) != CF_INT || args->v.number < 1 ||
+            args->v.number > 65535 || endpoint_count >= 64) {
+            conf_report_error("Invalid listener port or more than 64 listeners");
+            return;
+        }
+        endpoints[endpoint_count++].port = args->v.number;
+    }
 }
 
-static void
-conf_set_listen_address(void *data)
+static void conf_set_listen_port(void *data) { queue_ports(data, 0); }
+static void conf_set_listen_sslport(void *data) { queue_ports(data, 1); }
+
+static void conf_set_listen_address(void *data)
 {
-	MyFree(listener_address);
-	DupString(listener_address, data);
+    struct in_addr addr;
+    if (inet_pton(AF_INET, data, &addr) != 1)
+        conf_report_error("listen requires a numeric IPv4 address");
+    else
+        strlcpy(listener_address, data, sizeof(listener_address));
+}
+
+static void conf_set_certificate(void *data)
+{
+    if (cert_path[0] || !*(char *)data || strlen(data) >= sizeof(cert_path))
+        conf_report_error("Specify one tls_certificate file");
+    else
+        strlcpy(cert_path, data, sizeof(cert_path));
+}
+
+static void conf_set_key(void *data)
+{
+    if (key_path[0] || !*(char *)data || strlen(data) >= sizeof(key_path))
+        conf_report_error("Specify one tls_key file");
+    else
+        strlcpy(key_path, data, sizeof(key_path));
+}
+
+void conf_transport_finish(int cold)
+{
+    static int running_mode = -1;
+    int i;
+    if (!endpoint_count)
+        conf_report_error("No listener configured");
+    if (running_mode >= 0 && running_mode != use_tls)
+        conf_report_error("Changing between port and sslport requires a restart");
+    if (!use_tls && (cert_path[0] || key_path[0]))
+        conf_report_error("TLS files require sslport");
+    if (!config_invalid && use_tls &&
+        !tls_configure(cert_path[0] ? cert_path : "etc/server.crt",
+                       key_path[0] ? key_path : "etc/server.key"))
+        conf_report_error("Cannot load TLS certificate chain and matching PEM private key");
+
+    /* Startup parses twice. Only bind after modules have been loaded. */
+    if (!config_invalid && !cold && !testing_conf) {
+        for (i = 0; i < endpoint_count; i++) {
+            if (!add_listener(endpoints[i].port,
+                              endpoints[i].address[0] ? endpoints[i].address : NULL,
+                              use_tls ? LISTENER_HINT_SSL : LISTENER_HINT_NONE)) {
+                conf_report_error("Unable to bind listener on port %d", endpoints[i].port);
+                break;
+            }
+        }
+        finish_listeners(!config_invalid);
+        if (!config_invalid) running_mode = use_tls;
+    }
+    if (config_invalid) {
+        if (running_mode < 0) {
+            fprintf(stderr, "Invalid configuration. No listeners started.\n");
+            exit(EXIT_FAILURE);
+        }
+        conf_report_error("Listener update rejected. Previous listeners remain active.");
+    }
 }
 
 static int
@@ -2325,6 +2390,7 @@ conf_report_error(const char *fmt,...)
 	char		msg       [IRCD_BUFSIZE + 1] = {0};
 	extern char    *current_file;
 
+	config_invalid = 1;
 	va_start(ap, fmt);
 	vsnprintf(msg, IRCD_BUFSIZE, fmt, ap);
 	va_end(ap);
@@ -2385,7 +2451,7 @@ conf_call_set(struct TopConf *tc, const char *item, conf_parm_t * value, int typ
 	 * if it takes one thing, make sure they only passed one thing, and
 	 * handle as needed.
 	 */
-	if (value->type & CF_FLIST && !cf->cf_type & CF_FLIST) {
+	if (value->v.list->next && !(cf->cf_type & CF_FLIST)) {
 		conf_report_error("Option %s::%s does not take a list of values.",
 				  tc->tc_name, item);
 		return -1;
@@ -2543,6 +2609,8 @@ newconf_init()
 	add_conf_item("operator", "user_modes", CF_QSTRING, conf_set_oper_umodes);
 
 	add_top_conf("listen", conf_begin_listen, conf_end_listen);
+	add_conf_item("listen", "tls_certificate", CF_QSTRING, conf_set_certificate);
+	add_conf_item("listen", "tls_key", CF_QSTRING, conf_set_key);
 	add_conf_item("listen", "port", CF_INT | CF_FLIST, conf_set_listen_port);
 	add_conf_item("listen", "sslport", CF_INT | CF_FLIST, conf_set_listen_sslport);
 	add_conf_item("listen", "ip", CF_QSTRING, conf_set_listen_address);

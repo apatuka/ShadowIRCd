@@ -1,3 +1,4 @@
+/* Modified 2026-12-18 for the ShadowIRCd 4.0-1 Windows and Linux port. */
 /* This code is in the public domain.
  * $Nightmare: nightmare/src/main/parser.y,v 1.2.2.1.2.1 2002/07/02 03:42:10 ejb Exp $
  * $Id: parser.y 195 2005-04-12 05:21:21Z nenolod $
@@ -6,8 +7,6 @@
 %{
 #include <sys/types.h>
 #include <sys/stat.h>
-
-#include <netinet/in.h>
 
 #include <string.h>
 #include <stdlib.h>

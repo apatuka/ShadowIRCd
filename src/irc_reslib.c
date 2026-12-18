@@ -1,3 +1,4 @@
+/* Modified 2026-12-18 for the ShadowIRCd 4.0-1 Windows and Linux port. */
 /*
  * Copyright (c) 1985, 1993
  *    The Regents of the University of California.  All rights reserved.
@@ -117,7 +118,11 @@ static const char digitvalue[256] = {
 	-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,	/*256 */
 };
 
+#ifdef _WIN32
+#include <iphlpapi.h>
+#else
 static int parse_resvconf(void);
+#endif
 static void add_nameserver(char *arg);
 
 static const char digits[] = "0123456789";
@@ -144,15 +149,31 @@ irc_res_init(void)
 {
 	irc_nscount = 0;
 #ifdef _WIN32
-	if(VerInfo.dwPlatformId == VER_PLATFORM_WIN32_WINDOWS)
-		return (get_res_from_reg_9x());
-	else if(VerInfo.dwPlatformId == VER_PLATFORM_WIN32_NT)
-		return (get_res_from_reg_nt());
+	ULONG size = 0;
+	FIXED_INFO *info;
+	IP_ADDR_STRING *server;
+
+	if(GetNetworkParams(NULL, &size) != ERROR_BUFFER_OVERFLOW)
+		return -1;
+	info = malloc(size);
+	if(!info)
+		return -1;
+	if(GetNetworkParams(info, &size) != ERROR_SUCCESS)
+	{
+		free(info);
+		return -1;
+	}
+	strlcpy(irc_domain, info->DomainName, sizeof(irc_domain));
+	for(server = &info->DnsServerList; server; server = server->Next)
+		add_nameserver(server->IpAddress.String);
+	free(info);
+	return irc_nscount ? 0 : -1;
 #else
 	return (parse_resvconf());
 #endif
 }
 
+#ifndef _WIN32
 /* parse_resvconf()
  *
  * inputs - NONE
@@ -168,14 +189,7 @@ parse_resvconf(void)
 	char input[MAXLINE];
 	FBFILE *file;
 
-	/* XXX "/etc/resolv.conf" should be from a define in setup.h perhaps
-	 * for cygwin support etc. this hardcodes it to unix for now -db
-	 */
-#ifndef WINDOWS_COMPILE
 	if((file = fbopen("/etc/resolv.conf", "r")) == NULL)
-#else
-	if((file = fbopen("/cygdrive/c/ShadowIRCd/etc/nameservers.conf", "r")) == NULL)
-#endif
 		return (-1);
 
 	while(fbgets(input, MAXLINE, file) != NULL)
@@ -197,10 +211,11 @@ parse_resvconf(void)
 			continue;
 
 		/* skip until a space is found */
-		opt = input;
-		while(!IsSpace(*p))
-			if(*p++ == '\0')
-				continue;	/* no arguments?.. ignore this line */
+		opt = p;
+		while(*p && !IsSpace(*p))
+			p++;
+		if(!*p)
+			continue;
 		/* blow away the space character */
 		*p++ = '\0';
 
@@ -222,6 +237,8 @@ parse_resvconf(void)
 	return (0);
 }
 
+#endif
+
 /* add_nameserver()
  *
  * input        - either an IPV4 address in dotted quad
@@ -234,7 +251,7 @@ add_nameserver(char *arg)
 {
 	struct addrinfo hints, *res;
 	/* Done max number of nameservers? */
-	if((irc_nscount + 1) >= IRCD_MAXNS)
+	if(irc_nscount >= IRCD_MAXNS)
 		return;
 
 	memset(&hints, 0, sizeof(hints));
@@ -242,7 +259,7 @@ add_nameserver(char *arg)
 	hints.ai_socktype = SOCK_DGRAM;
 	hints.ai_flags = AI_PASSIVE | AI_NUMERICHOST;
 
-	if(irc_getaddrinfo(arg, "domain", &hints, &res))
+	if(irc_getaddrinfo(arg, "53", &hints, &res))
 		return;
 
 	if(res == NULL)
@@ -1261,299 +1278,3 @@ irc_res_mkquery(const char *dname,	/* domain name */
 
 	return (cp - buf);
 }
-
-#ifdef _WIN32
-extern OSVERSIONINFO VerInfo;
-void
-get_res_from_reg_9x()
-{
-	register char *cp, **pp, *ap;
-	register int n;
-	HKEY hKey;
-	char buf[BUFSIZ];
-	int key_len = BUFSIZ;
-	int key_type;
-	ircd_res.nscount = 0;
-
-	if(RegOpenKeyEx(HKEY_LOCAL_MACHINE, "System\\CurrentControlSet\\Services\\VxD\\MSTCP",
-			0, KEY_QUERY_VALUE, &hKey) != ERROR_SUCCESS)
-	{
-		Debug((DEBUG_DNS, "Error: get_res_from_reg_9x: unable to open registry key"));
-		return;
-	}
-	/* Retreive the Domain key */
-	if(RegQueryValueEx(hKey, "Domain", 0, &key_type, buf, &key_len) != ERROR_SUCCESS)
-	{
-		Debug((DEBUG_DNS, "get_res_from_reg_9x: RegQueryValueEx: Domain failed"));
-	}
-	else
-		strlcpy(ircd_res.defdname, buf, sizeof(ircd_res.defdname));
-	key_len = BUFSIZ;
-
-	/* Retreive the SearchList key */
-	if(RegQueryValueEx(hKey, "SearchList", 0, &key_type, buf, &key_len) != ERROR_SUCCESS)
-	{
-		Debug((DEBUG_DNS, "get_res_from_reg_9x: RegQueryValueEx: SearchList failed"));
-	}
-	else
-	{
-		cp = ircd_res.defdname;
-		pp = ircd_res.dnsrch;
-		*pp++ = cp;
-		for(n = 0; *cp && pp < ircd_res.dnsrch + MAXDNSRCH; cp++)
-		{
-			if(*cp == ',')
-			{
-				*cp = 0;
-				n = 1;
-			}
-			else if(n)
-			{
-				*pp++ = cp;
-				n = 0;
-			}
-		}
-		/* null terminate the last domain if there are excess */
-		while(*cp && *cp != ',')
-			++cp;
-		*cp = 0;
-		*pp++ = 0;
-	}
-	key_len = BUFSIZ;
-
-	/* Retreive the NameServer key */
-	if(RegQueryValueEx(hKey, "NameServer", 0, &key_type, buf, &key_len) != ERROR_SUCCESS)
-	{
-		Debug((DEBUG_DNS, "get_res_from_reg_9x: RegQueryValueEx: NameServer failed"));
-	}
-	else
-	{
-		struct in_addr a;
-		cp = ap = buf;
-		if(*buf != '\0')
-		{
-			do
-			{
-				n = 0;
-				while(*cp && *cp != ',')
-					++cp;
-				if(*cp)
-				{
-					*cp = 0;
-					n = 1;
-				}
-				if(inet_addr(ap) != INADDR_NONE)
-				{
-					ircd_res.nsaddr_list[ircd_res.nscount].sin_addr.s_addr =
-						inet_addr(ap);
-					ircd_res.nsaddr_list[ircd_res.nscount].sin_family = AF_INET;
-					ircd_res.nsaddr_list[ircd_res.nscount].sin_port =
-						htons(NAMESERVER_PORT);
-					ircd_res.nscount++;
-				}
-				if(!n)
-					break;
-				ap = ++cp;
-			}
-			while(ircd_res.nscount <= MAXNS);
-		}
-	}
-	RegCloseKey(hKey);
-}
-
-int
-get_res_nt(HKEY hKey, char *subkey, char *obuf, int *size)
-{
-	if(RegQueryValueEx(hKey, subkey, 0, NULL, obuf, size) != ERROR_SUCCESS)
-	{
-		*size = 0;
-		return 0;
-	}
-	if(*size == 1)
-	{
-		*size = 0;
-		return 0;
-	}
-	return 1;
-}
-
-int
-get_res_interfaces_nt(HKEY hKey, char *subkey, char *obuf, int *size)
-{
-	char buf[BUFSIZ];
-	int key_len = BUFSIZ;
-	int idx = 0;
-	FILETIME lastwrite;
-	HKEY hVal;
-	while(RegEnumKeyEx(hKey, idx++, buf, &key_len, 0, NULL, NULL, &lastwrite) !=
-	      ERROR_NO_MORE_ITEMS)
-	{
-		if(RegOpenKeyEx(hKey, buf, 0, KEY_QUERY_VALUE, &hVal) != ERROR_SUCCESS)
-			continue;
-		key_len = BUFSIZ;
-
-		if(!get_res_nt(hVal, subkey, obuf, &key_len))
-		{
-			RegCloseKey(hVal);
-			key_len = BUFSIZ;
-			continue;
-		}
-		else
-		{
-			RegCloseKey(hVal);
-			*size = key_len;
-			return 1;
-		}
-		key_len = BUFSIZ;
-	}
-	*size = 0;
-	return 0;
-}
-
-void
-get_res_from_reg_nt()
-{
-	register char *cp, **pp, *ap;
-	register int n;
-	HKEY hKey, hInter;
-	char buf[BUFSIZ];
-	int key_len = BUFSIZ;
-	ircd_res.nscount = 0;
-
-	if(RegOpenKeyEx
-	   (HKEY_LOCAL_MACHINE, "System\\CurrentControlSet\\Services\\Tcpip\\Parameters", 0,
-	    KEY_QUERY_VALUE, &hKey) != ERROR_SUCCESS)
-	{
-		Debug((DEBUG_DNS, "Error: get_res_from_reg_nt: unable to open registry key"));
-		return;
-	}
-	RegOpenKeyEx(hKey, "Interfaces", 0, KEY_QUERY_VALUE | KEY_ENUMERATE_SUB_KEYS, &hInter);
-
-	/* Retreive the Domain key */
-	if(!get_res_nt(hKey, "Domain", buf, &key_len))
-	{
-		key_len = BUFSIZ;
-		/* Try DHCP key */
-		if(!get_res_nt(hKey, "DhcpDomain", buf, &key_len))
-		{
-			key_len = BUFSIZ;
-			if(!get_res_interfaces_nt(hInter, "Domain", buf, &key_len))
-			{
-				key_len = BUFSIZ;
-				if(!get_res_interfaces_nt(hInter, "DhcpDomain", buf, &key_len))
-				{
-					Debug((DEBUG_DNS,
-					       "get_res_from_reg_nt: RegQueryValueEx: Domain failed"));
-				}
-			}
-		}
-	}
-	if(key_len > 0)
-		strlcpy(ircd_res.defdname, buf, sizeof(ircd_res.defdname));
-
-	/* Retreive the SearchList key */
-	key_len = BUFSIZ;
-	if(!get_res_nt(hKey, "SearchList", buf, &key_len))
-	{
-		key_len = BUFSIZ;
-		/* Try DHCP key */
-		if(!get_res_nt(hKey, "DhcpSearchList", buf, &key_len))
-		{
-			key_len = BUFSIZ;
-			if(!get_res_interfaces_nt(hInter, "SearchList", buf, &key_len))
-			{
-				key_len = BUFSIZ;
-				if(!get_res_interfaces_nt(hInter, "DhcpSearchList", buf, &key_len))
-				{
-					Debug((DEBUG_DNS,
-					       "get_res_from_reg_nt: RegQueryValueEx: SearchList failed"));
-				}
-			}
-		}
-	}
-	if(key_len > 0)
-	{
-		/*
-		 * Set search list to be blank-separated strings
-		 * on rest of line.
-		 */
-		cp = ircd_res.defdname;
-		pp = ircd_res.dnsrch;
-		*pp++ = cp;
-		for(n = 0; *cp && pp < ircd_res.dnsrch + MAXDNSRCH; cp++)
-		{
-			if(*cp == ' ' || *cp == '\t')
-			{
-				*cp = 0;
-				n = 1;
-			}
-			else if(n)
-			{
-				*pp++ = cp;
-				n = 0;
-			}
-		}
-		/* null terminate the last domain if there are excess */
-		while(*cp && *cp != ' ' && *cp != '\t')
-			++cp;
-		*cp = 0;
-		*pp++ = 0;
-	}
-
-	/* Retreive the NameServer key */
-	key_len = BUFSIZ;
-	if(!get_res_nt(hKey, "NameServer", buf, &key_len))
-	{
-		key_len = BUFSIZ;
-		/* Try DHCP key */
-		if(!get_res_nt(hKey, "DhcpNameServer", buf, &key_len))
-		{
-			key_len = BUFSIZ;
-			if(!get_res_interfaces_nt(hInter, "NameServer", buf, &key_len))
-			{
-				key_len = BUFSIZ;
-				if(!get_res_interfaces_nt(hInter, "DhcpNameServer", buf, &key_len))
-				{
-					Debug((DEBUG_DNS,
-					       "get_res_from_reg_nt: RegQueryValue: NameServer failed"));
-				}
-			}
-		}
-	}
-}
-
-if(key_len > 0)
-{
-	struct in_addr a;
-	cp = ap = buf;
-	if(*buf != '\0')
-	{
-		do
-		{
-			n = 0;
-			while(*cp && *cp != ' ' && *cp != '\t')
-				++cp;
-			if(*cp)
-			{
-				*cp = 0;
-				n = 1;
-			}
-			if(inet_addr(ap) != INADDR_NONE)
-			{
-				ircd_res.nsaddr_list[ircd_res.nscount].sin_addr.s_addr =
-					inet_addr(ap);
-				ircd_res.nsaddr_list[ircd_res.nscount].sin_family = AF_INET;
-				ircd_res.nsaddr_list[ircd_res.nscount].sin_port =
-					htons(NAMESERVER_PORT);
-				ircd_res.nscount++;
-			}
-			if(!n)
-				break;
-			ap = ++cp;
-		}
-		while(ircd_res.nscount <= MAXNS);
-	}
-	RegCloseKey(hInter);
-	RegCloseKey(hKey);
-}
-#endif

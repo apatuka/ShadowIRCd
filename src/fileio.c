@@ -1,3 +1,4 @@
+/* Modified 2026-12-18 for the ShadowIRCd 4.0-1 Windows and Linux port. */
 /*
  *  shadowircd: an advanced Internet Relay Chat Daemon(ircd).
  *  fileio.c: Provides a file input-output interface to ircd.
@@ -41,9 +42,13 @@
 int
 file_open(const char *filename, int mode, int fmode)
 {
+#ifdef _WIN32
+	/* CRT files have a descriptor namespace independent of Winsock. */
+	return open(filename, mode | O_NOINHERIT, fmode);
+#else
 	int fd = open(filename, mode, fmode);
 
-	if(fd == MASTER_MAX)
+	if(fd >= MASTER_MAX)
 	{
 		close(fd);	/* Too many FDs! */
 		errno = ENFILE;
@@ -53,11 +58,15 @@ file_open(const char *filename, int mode, int fmode)
 		fd_open(fd, FD_FILE, filename, NULL);
 
 	return (fd);
+#endif
 }
 
 void
 file_close(int fd)
 {
+#ifdef _WIN32
+	close(fd);
+#else
 	/*
 	 * Debug - we set type to FD_FILECLOSE so we can get trapped
 	 * in fd_close() with type == FD_FILE. This will allow us to
@@ -67,6 +76,7 @@ file_close(int fd)
 	assert(fd_table[fd].type == FD_FILE);
 	fd_table[fd].type = FD_FILECLOSE;
 	fd_close(fd);
+#endif
 }
 
 FBFILE *

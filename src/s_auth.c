@@ -1,3 +1,4 @@
+/* Modified 2026-12-18 for the ShadowIRCd 4.0-1 Windows and Linux port. */
 /*
  *  shadowircd: an advanced Internet Relay Chat Daemon(ircd).
  *  s_auth.c: Functions for querying a users ident.
@@ -23,6 +24,7 @@
  */
 
 #include "stdinc.h"
+#include "irc_tls.h"
 #include "tools.h"
 #include "list.h"
 #include "s_auth.h"
@@ -68,36 +70,19 @@ static const struct
 	{"NOTICE AUTH :*** Your hostname is too long, ignoring hostname\r\n", 63}
 };
 
-#ifdef HAVE_LIBCRYPTO
-
 void
 sendheader(struct Client *c, int r)
 {
 	if(ConfigFileEntry.send_connection_headers != 0 && IsUnknown(c))
 	{
-		if(IsSSL(c))
-		{
-			fde_t *F = &fd_table[c->localClient->fd];
-			if (F->flags.accept_write)
-				if (SSL_accept(F->ssl) > 0)
-					F->flags.accept_write = 0;
-			SSL_write(F->ssl, HeaderMessages[(r)].message, HeaderMessages[(r)].length);
-		}
+		int fd = c->localClient->fd;
+		const char *msg = HeaderMessages[r].message;
+		if (fd_table[fd].tls)
+			tls_write(fd, msg, strlen(msg));
 		else
-			send((c)->localClient->fd, HeaderMessages[(r)].message,
-			     HeaderMessages[(r)].length, 0);
+			socket_call(send, fd, msg, strlen(msg), 0);
 	}
 }
-
-#else
-void
-sendheader(struct Client *c, int r)
-{
-	if(ConfigFileEntry.send_connection_headers != 0 && IsUnknown(c))
-		send((c)->localClient->fd, HeaderMessages[(r)].message, HeaderMessages[(r)].length,
-		     0);
-}
-#endif
 
 /*
  * Ok, the original was confusing.
@@ -217,7 +202,11 @@ start_auth(struct Client *client)
 	hook_call_event("authentication_run", auth);
 
 	if (auth->lock == 0)
+	{
 		hook_call_event("authentication_done", auth);
+		if(auth->fd < 0 && !IsDNSPending(auth))
+			MyFree(auth);
+	}
 }
 
 /*

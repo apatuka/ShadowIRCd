@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.sh text eol=lf
+*.SH text eol=lf
+configure text eol=lf

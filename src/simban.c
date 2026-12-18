@@ -1,3 +1,4 @@
+/* Modified 2026-12-18 for the ShadowIRCd 4.0-1 Windows and Linux port. */
 /*
  * ShadowIRCd - an advanced Internet Relay Chat daemon(ircd)
  * simban.c: A simban implementation.
@@ -10,6 +11,7 @@
  */
 
 #include "stdinc.h"
+#include "irc_regex.h"
 #include "common.h"
 #include "tools.h"
 #include "s_log.h"
@@ -466,16 +468,8 @@ onconnect_simban_check(struct Client *client_p)
 				    me.name, client_p->name);
 				return 0;
 			}
-		} else if (simban->flags == SIMBAN_REGEX) {
-			pcre *regex;
-			int *offset;
-
-			regex =
-			    pcre_compile(simban->param, PCRE_CASELESS, NULL,
-			    offset, NULL);
-			if (pcre_exec(regex, NULL, client_p->info,
-				strlen(client_p->info), 0, PCRE_CASELESS, NULL,
-				0)) {
+		} else if (simban->flags == SIMBAN_REGEX && simban->ruleclass == SIMBAN_GECOS) {
+			if (irc_regex_test(simban->param, client_p->info)) {
 				if (simban->ruletype == SIMBAN_REJECT)
 					return 1;
 				if (simban->ruletype == SIMBAN_AUTOBAN) {
@@ -580,15 +574,8 @@ onprivmsg_simban_check(struct Client *client_p, struct Client *target_p,
 				do_autoban(client_p, simban);
 				return 1;
 			}
-		} else if (simban->flags == SIMBAN_REGEX) {
-			pcre *regex;
-			int *offset;
-
-			regex =
-			    pcre_compile(simban->param, PCRE_CASELESS, NULL,
-			    offset, NULL);
-			if (pcre_exec(regex, NULL, msg, strlen(msg), 0,
-				PCRE_CASELESS, NULL, 0)) {
+		} else if (simban->flags == SIMBAN_REGEX && simban->ruleclass == SIMBAN_PRIVMSG) {
+			if (irc_regex_test(simban->param, msg)) {
 				if (simban->ruletype == SIMBAN_REJECT)
 					return 1;
 				if (simban->ruletype == SIMBAN_AUTOBAN) {

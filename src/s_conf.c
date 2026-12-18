@@ -1,3 +1,4 @@
+/* Modified 2026-12-18 for the ShadowIRCd 4.0-1 Windows and Linux port. */
 /*
  *  shadowircd: an advanced Internet Relay Chat Daemon(ircd).
  *  s_conf.c: Configuration file functions.
@@ -43,6 +44,7 @@
 #include "ircd.h"
 #include "list.h"
 #include "listener.h"
+#include "newconf.h"
 #include "hostmask.h"
 #include "modules.h"
 #include "numeric.h"
@@ -116,22 +118,16 @@ static BlockHeap *ip_entry_heap = NULL;
 static int ip_entries_count = 0;
 
 
-inline void *
+void *
 map_to_conf(struct ConfItem *aconf)
 {
-	void *conf;
-	conf = (void *) ((unsigned long) aconf + (unsigned long) sizeof(struct ConfItem));
-	return (conf);
+	return aconf + 1;
 }
 
-inline struct ConfItem *
+struct ConfItem *
 unmap_conf_item(void *aconf)
 {
-	struct ConfItem *conf;
-
-	conf = (struct ConfItem *) ((unsigned long) aconf -
-				    (unsigned long) sizeof(struct ConfItem));
-	return (conf);
+	return (struct ConfItem *)aconf - 1;
 }
 
 /* conf_dns_callback()
@@ -1766,6 +1762,7 @@ set_default_conf(void)
 	ConfigFileEntry.hide_spoof_ips = YES;
 	ConfigFileEntry.ignore_bogus_ts = NO;
 	ConfigFileEntry.disable_auth = NO;
+	ConfigFileEntry.disable_dns = NO;
 	ConfigFileEntry.disable_remote = NO;
 	ConfigFileEntry.kill_chase_time_limit = 90;
 	ConfigFileEntry.default_floodcount = 8;	/* XXX */
@@ -1836,7 +1833,8 @@ read_conf(FBFILE * file)
 	scount = lineno = 0;
 
 	set_default_conf();	/* Set default values prior to conf parsing */
-	yyparse();		/* pick up the classes first */
+	if (yyparse() != 0)
+		conf_report_error("Configuration parsing failed");
 	validate_conf();	/* Check to make sure some values are still okay. */
 	/* Some global values are also loaded here. */
 }
@@ -2198,7 +2196,9 @@ read_conf_files(int cold)
 	if(!cold)
 		clear_out_old_conf();
 
+	conf_transport_begin();
 	read_conf(conf_fbfile_in);
+	conf_transport_finish(cold);
 	fbclose(conf_fbfile_in);
 
 	parse_conf_file(KLINE_TYPE, cold);
@@ -2372,8 +2372,7 @@ clear_out_old_conf(void)
 	AdminInfo.description = NULL;
 
 	/* operator{} and class{} blocks are freed above */
-	/* clean out listeners */
-	close_listeners();
+	/* Listeners are updated after validating the transport settings. */
 
 	/* auth{}, quarantine{}, shared{}, connect{}, kill{}, deny{},
 	 * exempt{} and gecos{} blocks are freed above too
@@ -2615,15 +2614,12 @@ conf_add_d_conf(struct AccessItem *aconf)
  * output	- NONE
  * side effects	- message to opers and log file entry is made
  */
-void
+int
 yyerror(const char *msg)
 {
-	char newlinebuf[BUFSIZE];
-
-	strip_tabs(newlinebuf, (const unsigned char *) linebuf, strlen(linebuf));
-	sendto_realops_flags(UMODE_ALL, L_ALL, "\"%s\", line %d: %s: %s",
-			     conffilebuf, lineno + 1, msg, newlinebuf);
-	ilog(L_WARN, "\"%s\", line %d: %s: %s", conffilebuf, lineno + 1, msg, newlinebuf);
+	/* Never include a configuration line containing credentials in logs. */
+	conf_report_error("%s", msg);
+	return 0;
 }
 
 int

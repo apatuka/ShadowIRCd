@@ -1,3 +1,4 @@
+/* Modified 2026-12-18 for the ShadowIRCd 4.0-1 Windows and Linux port. */
 /*
  *  ircd-hybrid: an advanced Internet Relay Chat Daemon(ircd).
  *  s_debug.c: Some assorted debug functions.
@@ -53,6 +54,20 @@
 void
 send_usage(struct Client *source_p)
 {
+#ifdef _WIN32
+	FILETIME start, end, kernel, user;
+	ULARGE_INTEGER k, u;
+	if(GetProcessTimes(GetCurrentProcess(), &start, &end, &kernel, &user))
+	{
+		k.LowPart = kernel.dwLowDateTime;
+		k.HighPart = kernel.dwHighDateTime;
+		u.LowPart = user.dwLowDateTime;
+		u.HighPart = user.dwHighDateTime;
+		sendto_one(source_p, ":%s %d %s R :CPU seconds User %lu System %lu",
+			   me.name, RPL_STATSDEBUG, source_p->name,
+			   (unsigned long)(u.QuadPart / 10000000), (unsigned long)(k.QuadPart / 10000000));
+	}
+#else
 	struct rusage rus;
 	time_t secs;
 	time_t rup;
@@ -103,6 +118,7 @@ send_usage(struct Client *source_p)
 	sendto_one(source_p, ":%s %d %s R :Signals %d Context Vol. %d Invol %d",
 		   me.name, RPL_STATSDEBUG, source_p->name, (int) rus.ru_nsignals,
 		   (int) rus.ru_nvcsw, (int) rus.ru_nivcsw);
+#endif
 }
 
 void

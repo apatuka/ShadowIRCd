@@ -1,3 +1,4 @@
+/* Modified 2026-12-18 for the ShadowIRCd 4.0-1 Windows and Linux port. */
 /*
  *  shadowircd: an advanced Internet Relay Chat Daemon(ircd).
  *  send.c: Functions for sending messages.
@@ -23,6 +24,7 @@
  */
 
 #include "stdinc.h"
+#include "irc_tls.h"
 #include "tools.h"
 #include "send.h"
 #include "channel.h"
@@ -49,9 +51,6 @@
 static void send_message (struct Client *, char *, int);
 static void send_message_remote (struct Client *, struct Client *, char *,
 				 int);
-#ifdef HAVE_LIBCRYPTO
-static int sendSSL (fde_t *, const char *, const size_t);
-#endif
 
 /* global for now *sigh* */
 unsigned long current_serial = 0L;
@@ -100,18 +99,14 @@ send_message (struct Client *to, char *buf, int len)
 
 	do
 	{
-#ifdef HAVE_LIBCRYPTO
-		if (IsSSL (to))
+		if (fd_table[to->localClient->fd].tls)
 		{
-			fde_t *F = &fd_table[to->localClient->fd];
-			retlen = sendSSL (F, buf, len);
-			if (retlen <= 0)
-				break;
+			if (tls_write(to->localClient->fd, buf, len) < 0)
+				dead_link_on_write(to, EIO);
+			return;
 		}
-		else
-#endif
 		if ((retlen =
-			     send (to->localClient->fd, buf, len, 0)) <= 0)
+			     socket_call(send, to->localClient->fd, buf, len, 0)) <= 0)
 			break;
 
 		else if (retlen <= 0)
@@ -949,104 +944,3 @@ kill_client (struct Client *client_p, struct Client *diedie,
 
 	send_message (client_p, buffer, len);
 }
-
-#ifdef HAVE_LIBCRYPTO
-static int
-sendSSL (fde_t * F, const char *data, const size_t length)
-{
-	extern char *get_ssl_error (int);
-	int retval = -1;
-	int alerted = 0;
-
-	ilog (L_DEBUG, "sendSSL called");
-
-	if (F->flags.accept_write)
-	{
-		int ret;
-		ilog (L_DEBUG, "accept_write true");
-		if ((ret = SSL_accept (F->ssl)) > 0)
-		{
-			if (!alerted)
-				ilog (L_DEBUG,
-				      "SSL_accept() for %s (socket %d) wanting WRITE succeeded!",
-				      inetntoa ((char *)
-						&(F->connect.hostaddr)),
-				      F->fd);
-			F->flags.accept_write = 0;
-		}
-		else if (F->accept_failures < 4)
-		{
-			int val = SSL_get_error (F->ssl, ret);
-			ilog (L_DEBUG,
-			      "SSL_accept() for %s (socket %d) wanting WRITE error! -- %s",
-			      inetntoa ((char *) &(F->connect.hostaddr)),
-			      F->fd,
-			      (val ==
-			       SSL_ERROR_SSL) ?
-			      ERR_error_string (ERR_get_error (),
-						NULL) : get_ssl_error (val));
-			ilog (L_DEBUG, "BIO_sock_should_retry(): %d",
-			      BIO_sock_should_retry (ret));
-			if (val == SSL_ERROR_SYSCALL)
-			{
-				int err = ERR_get_error ();
-				if (err)
-					ilog (L_DEBUG,
-					      "ERR_get_error() -- %s",
-					      ERR_error_string (err, NULL));
-				else
-					ilog (L_DEBUG,
-					      "more error info -- %s",
-					      (ret ==
-					       -1) ? strerror (errno) :
-					      "got EOF, protocol violation");
-			}
-			ilog (L_DEBUG,
-			      "SSL_state_string_long(): %s",
-			      SSL_state_string_long (F->ssl));
-			F->accept_failures++;
-		}
-		retval = -1;
-		errno = EAGAIN;
-	}
-	else
-	{
-		retval = SSL_write (F->ssl, data, length);
-
-		if (retval <= 0 && !alerted)
-		{
-			int val = SSL_get_error (F->ssl, retval);
-			ilog (L_DEBUG,
-			      "SSL_write() for %s (socket %d) ERROR! -- %s",
-			      inetntoa ((char *) &(F->connect.hostaddr)),
-			      F->fd,
-			      (val ==
-			       SSL_ERROR_SSL) ?
-			      ERR_error_string (ERR_get_error (),
-						NULL) : get_ssl_error (val));
-			if (val == SSL_ERROR_SYSCALL)
-			{
-				int err = ERR_get_error ();
-				if (err)
-					ilog (L_DEBUG,
-					      "ERR_get_error() -- %s",
-					      ERR_error_string (err, NULL));
-				else
-					ilog (L_DEBUG,
-					      "more error info -- %s",
-					      (retval ==
-					       -1) ? strerror (errno) :
-					      "got EOF, protocol violation");
-			}
-			else
-			{
-				errno = EAGAIN;
-			}
-		}
-	}
-
-	ilog (L_DEBUG, "sendSSL returning %d", retval);
-
-	return retval;
-}
-#endif

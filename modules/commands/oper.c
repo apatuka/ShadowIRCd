@@ -1,3 +1,4 @@
+/* Modified 2026-12-18 for the ShadowIRCd 4.0-1 Windows and Linux port. */
 /*
  *  shadowircd: an advanced Internet Relay Chat Daemon(ircd).
  *  m_oper.c: Makes a user an IRC Operator.
@@ -23,6 +24,7 @@
  */
 
 #include "stdinc.h"
+#include "oper_hash.h"
 #include "tools.h"
 #include "handlers.h"
 #include "client.h"
@@ -182,35 +184,8 @@ find_password_conf(const char *name, struct Client *source_p)
 static int
 match_oper_password(const char *password, struct AccessItem *aconf)
 {
-	const char *encr = NULL;
-
-	if(!IsConfOperator(aconf))
-		return (NO);
-
-	if(aconf->flags & CONF_FLAGS_ENCRYPTED)
-	{
-		/* use first two chars of the password they send in as salt */
-		/* If the password in the conf is MD5, and ircd is linked   
-		 * to scrypt on FreeBSD, or the standard crypt library on
-		 * glibc Linux, then this code will work fine on generating
-		 * the proper encrypted hash for comparison.
-		 */
-		/* passwd may be NULL pointer. Head it off at the pass... */
-		if(aconf->passwd == NULL)
-			return (NO);
-
-		if(password && *aconf->passwd)
-			encr = crypt(password, aconf->passwd);
-		else
-			encr = "";
-	}
-	else
-		encr = password;
-
-	if(strcmp(encr, aconf->passwd) == 0)
-		return (YES);
-	else
-		return (NO);
+	return IsConfOperator(aconf) && (aconf->flags & CONF_FLAGS_ENCRYPTED) &&
+	       oper_verify(aconf->passwd, password);
 }
 
 /* failed_oper_notice()

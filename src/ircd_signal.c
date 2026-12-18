@@ -1,3 +1,4 @@
+/* Modified 2026-12-18 for the ShadowIRCd 4.0-1 Windows and Linux port. */
 /************************************************************************
  *   IRC - Internet Relay Chat, src/ircd_signal.c
  *   Copyright (C) 1990 Jarkko Oikarinen and
@@ -30,6 +31,14 @@
 #include "send.h"
 #include "umodes.h"
 #include "balloc.h"
+#ifdef _WIN32
+void
+setup_signals(void)
+{
+	/* Console processes use the default Windows Ctrl+C handler. */
+	signal(SIGINT, SIG_DFL);
+}
+#else
 #undef NDEBUG
 
 /*
@@ -198,3 +207,5 @@ setup_signals()
 	sigaction(SIGSEGV, &act, 0);
 #endif
 }
+
+#endif

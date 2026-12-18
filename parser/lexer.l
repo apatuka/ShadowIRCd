@@ -1,4 +1,5 @@
 /* parser: an advanced parsing framework.
+ * Modified 2026-12-18 for the ShadowIRCd 4.0-1 Windows and Linux port.
  *
  *  This program is free software; you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -25,8 +26,6 @@
 %{
 #include <sys/types.h>
 #include <sys/stat.h>
-
-#include <netinet/in.h>
 
 #include <string.h>
 #include <errno.h>

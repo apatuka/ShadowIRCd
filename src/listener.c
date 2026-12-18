@@ -1,3 +1,4 @@
+/* Modified 2026-12-18 for the ShadowIRCd 4.0-1 Windows and Linux port. */
 /*
  *  shadowircd: an advanced Internet Relay Chat Daemon(ircd).
  *  listener.c: Listens on a port.
@@ -23,6 +24,7 @@
  */
 
 #include "stdinc.h"
+#include "irc_tls.h"
 #include "listener.h"
 #include "client.h"
 #include "fdlist.h"
@@ -162,9 +164,13 @@ inetport(struct Listener *listener)
 	 * XXX - we don't want to do all this crap for a listener
 	 * set_sock_opts(listener);
 	 */
-	if(setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, (char *) &opt, sizeof(opt)))
+#ifdef _WIN32
+	if(socket_call(setsockopt, fd, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, (char *) &opt, sizeof(opt)))
+#else
+	if(socket_call(setsockopt, fd, SOL_SOCKET, SO_REUSEADDR, (char *) &opt, sizeof(opt)))
+#endif
 	{
-		report_error(L_ALL, "setting SO_REUSEADDR for listener %s:%s",
+		report_error(L_ALL, "setting address options for listener %s:%s",
 			     get_listener_name(listener), errno);
 		fd_close(fd);
 		return (0);
@@ -177,7 +183,7 @@ inetport(struct Listener *listener)
 	lsin.ss_port = htons(listener->port);
 
 
-	if(bind(fd, (struct sockaddr *) &lsin, lsin.ss_len))
+	if(socket_call(bind, fd, (struct sockaddr *) &lsin, lsin.ss_len))
 	{
 		report_error(L_ALL, "binding listener socket %s:%s",
 			     get_listener_name(listener), errno);
@@ -185,7 +191,7 @@ inetport(struct Listener *listener)
 		return (0);
 	}
 
-	if(listen(fd, HYBRID_SOMAXCONN))
+	if(socket_call(listen, fd, HYBRID_SOMAXCONN))
 	{
 		report_error(L_ALL, "listen failed for %s:%s", get_listener_name(listener), errno);
 		fd_close(fd);
@@ -238,7 +244,7 @@ find_listener(int port, struct irc_ssaddr *addr)
  * the format "255.255.255.255"
  * hints - hints to the listener.
  */
-void
+int
 add_listener(int port, const char *vhost_ip, int lhints)
 {
 	struct Listener *listener;
@@ -254,7 +260,7 @@ add_listener(int port, const char *vhost_ip, int lhints)
 	 * if no port in conf line, don't bother
 	 */
 	if(port == 0)
-		return;
+		return 0;
 
 	memset(&vaddr, 0, sizeof(vaddr));
 
@@ -293,7 +299,7 @@ add_listener(int port, const char *vhost_ip, int lhints)
 	if(vhost_ip)
 	{
 		if(irc_getaddrinfo(vhost_ip, portname, &hints, &res))
-			return;
+			return 0;
 
 		assert(res != NULL);
 
@@ -315,7 +321,11 @@ add_listener(int port, const char *vhost_ip, int lhints)
 	if((listener = find_listener(port, &vaddr)))
 	{
 		if(listener->fd > -1)
-			return;
+		{
+			if (listener->selected || listener->hints != lhints) return 0;
+			listener->selected = 1;
+			return 1;
+		}
 	}
 	else
 	{
@@ -325,11 +335,14 @@ add_listener(int port, const char *vhost_ip, int lhints)
 	}
 
 	listener->fd = -1;
-
-	if(inetport(listener))
-		listener->active = 1;
-	else
+	listener->hints = lhints;
+	if(!inetport(listener)) {
 		close_listener(listener);
+		return 0;
+	}
+	listener->active = 1;
+	listener->selected = 2;
+	return 1;
 }
 
 /*
@@ -360,6 +373,20 @@ close_listener(struct Listener *listener)
 /*
  * close_listeners - close and free all listeners that are not being used
  */
+void
+finish_listeners(int commit)
+{
+	dlink_node *ptr, *next;
+	DLINK_FOREACH_SAFE(ptr, next, ListenerPollList.head)
+	{
+		struct Listener *listener = ptr->data;
+		int selected = listener->selected;
+		listener->selected = 0;
+		if (commit ? !selected : selected == 2)
+			close_listener(listener);
+	}
+}
+
 void
 close_listeners(void)
 {
@@ -435,7 +462,8 @@ accept_connection(int pfd, void *data)
 					     get_listener_name(listener));
 			last_oper_notice = CurrentTime;
 		}
-		send(fd, "ERROR :All connections in use\r\n", 32, 0);
+		if (listener->hints != LISTENER_HINT_SSL)
+			socket_call(send, fd, "ERROR :All connections in use\r\n", sizeof("ERROR :All connections in use\r\n") - 1, 0);
 		fd_close(fd);
 		/* Re-register a new IO request for the next accept .. */
 		comm_setselect(listener->fd, FDLIST_SERVICE, COMM_SELECT_READ,
@@ -448,14 +476,17 @@ accept_connection(int pfd, void *data)
 	if((pe = conf_connect_allowed(&addr, sai.ss.ss_family)) != 0)
 	{
 		ServerStats->is_ref++;
-		switch (pe)
+		if (listener->hints != LISTENER_HINT_SSL)
 		{
-		case BANNED_CLIENT:
-			send(fd, DLINE_WARNING, sizeof(DLINE_WARNING) - 1, 0);
-			break;
-		case TOO_FAST:
-			send(fd, TOOFAST_WARNING, sizeof(TOOFAST_WARNING) - 1, 0);
-			break;
+			switch (pe)
+			{
+			case BANNED_CLIENT:
+				socket_call(send, fd, DLINE_WARNING, sizeof(DLINE_WARNING) - 1, 0);
+				break;
+			case TOO_FAST:
+				socket_call(send, fd, TOOFAST_WARNING, sizeof(TOOFAST_WARNING) - 1, 0);
+				break;
+			}
 		}
 		fd_close(fd);
 		/* Re-register a new IO request for the next accept .. */
@@ -465,7 +496,10 @@ accept_connection(int pfd, void *data)
 	}
 	ServerStats->is_ac++;
 
-	add_connection(listener, fd);
+	if (listener->hints == LISTENER_HINT_SSL)
+		tls_accept_client(fd, listener);
+	else
+		add_connection(listener, fd);
 
 	/* Re-register a new IO request for the next accept .. */
 	comm_setselect(listener->fd, FDLIST_SERVICE, COMM_SELECT_READ,

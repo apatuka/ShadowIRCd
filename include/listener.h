@@ -1,3 +1,4 @@
+/* Modified 2026-12-18 for the ShadowIRCd 4.0-1 Windows and Linux port. */
 /*
  *  shadowircd: an advanced Internet Relay Chat Daemon(ircd).
  *  listener.h: A header for the listener code.
@@ -46,10 +47,12 @@ struct Listener
   struct irc_ssaddr addr;              /* virtual address or INADDR_ANY */
   struct DNSQuery   *dns_query;
   char              vhost[HOSTLEN + 1]; /* virtual name of listener */
+  int               selected; /* 1 reused, 2 newly bound */
   int               hints;
 };
 
-extern void add_listener(int port, const char *vaddr_ip, int is_ssl);
+extern void finish_listeners(int commit);
+extern int add_listener(int port, const char *vaddr_ip, int is_ssl);
 extern void close_listeners(void);
 extern const char *get_listener_name(const struct Listener *listener);
 extern void show_ports(struct Client *source_p);

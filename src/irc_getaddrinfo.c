@@ -1,3 +1,4 @@
+/* Modified 2026-12-18 for the ShadowIRCd 4.0-1 Windows and Linux port. */
 /*
  * Copyright (C) 1995, 1996, 1997, and 1998 WIDE Project.
  * All rights reserved.
@@ -28,6 +29,7 @@
  */
 
 #include "stdinc.h"
+#include "ircd_socket.h"
 
 #include <stdarg.h>
 #include "irc_getaddrinfo.h"
@@ -396,14 +398,14 @@ explore_null(const struct addrinfo *pai, const char *servname, struct addrinfo *
 	 * filter out AFs that are not supported by the kernel
 	 * XXX errno?
 	 */
-	s = socket(pai->ai_family, SOCK_DGRAM, 0);
+	s = irc_socket(pai->ai_family, SOCK_DGRAM, 0);
 	if(s < 0)
 	{
 		if(errno != EMFILE)
 			return 0;
 	}
 	else
-		close(s);
+		irc_socket_close(s);
 
 	/*
 	 * if the servname does not match socktype/protocol, ignore it.

@@ -1,3 +1,4 @@
+/* Modified 2026-12-18 for the ShadowIRCd 4.0-1 Windows and Linux port. */
 /*
  *  shadowircd: an advanced Internet Relay Chat Daemon(ircd).
  *  s_bsd.c: Network functions.
@@ -23,7 +24,9 @@
  */
 
 #include "stdinc.h"
+#ifndef _WIN32
 #include <netinet/tcp.h>
+#endif
 #include "fdlist.h"
 #include "s_bsd.h"
 #include "client.h"
@@ -56,9 +59,6 @@
 #define IN_LOOPBACKNET        0x7f
 #endif
 
-#ifdef HAVE_LIBCRYPTO
-char *ssl_get_cipher (SSL *);
-#endif
 
 const char *const NONB_ERROR_MSG = "set_non_blocking failed for %s:%s";
 const char *const OPT_ERROR_MSG = "disable_sock_options failed for %s:%s";
@@ -113,12 +113,12 @@ check_can_use_v6 (void)
 #ifdef IPV6
 	int v6;
 
-	if ((v6 = socket (AF_INET6, SOCK_STREAM, 0)) < 0)
+	if ((v6 = irc_socket (AF_INET6, SOCK_STREAM, 0)) < 0)
 		ServerInfo.can_use_v6 = 0;
 	else
 	{
 		ServerInfo.can_use_v6 = 1;
-		close (v6);
+		irc_socket_close (v6);
 	}
 #else
 	ServerInfo.can_use_v6 = 0;
@@ -140,11 +140,15 @@ get_sockerr (int fd)
 	socklen_t len = sizeof (err);
 
 	if (-1 < fd
-	    && !getsockopt (fd, SOL_SOCKET, SO_ERROR, (char *) &err,
+	    && !socket_call(getsockopt, fd, SOL_SOCKET, SO_ERROR, (char *) &err,
 			    (socklen_t *) & len))
 	{
 		if (err)
+#ifdef _WIN32
+			errtmp = win_socket_errno(err);
+#else
 			errtmp = err;
+#endif
 	}
 	errno = errtmp;
 #endif
@@ -192,9 +196,8 @@ report_error (int level, const char *text, const char *who, int error)
 int
 set_sock_buffers (int fd, int size)
 {
-	if (setsockopt
-	    (fd, SOL_SOCKET, SO_RCVBUF, (char *) &size, sizeof (size))
-	    || setsockopt (fd, SOL_SOCKET, SO_SNDBUF, (char *) &size,
+	if (socket_call(setsockopt, fd, SOL_SOCKET, SO_RCVBUF, (char *) &size, sizeof (size))
+	    || socket_call(setsockopt, fd, SOL_SOCKET, SO_SNDBUF, (char *) &size,
 			   sizeof (size)))
 		return 0;
 	return 1;
@@ -213,7 +216,7 @@ disable_sock_options (int fd)
 {
 #if 0
 	defined (IP_OPTIONS) && defined (IPPROTO_IP) && !defined (IPV6)
-		if (setsockopt (fd, IPPROTO_IP, IP_OPTIONS, NULL, 0))
+		if (socket_call(setsockopt, fd, IPPROTO_IP, IP_OPTIONS, NULL, 0))
 		return 0;
 #endif
 	return 1;
@@ -230,6 +233,11 @@ disable_sock_options (int fd)
 int
 set_non_blocking (int fd)
 {
+#ifdef _WIN32
+	u_long mode = 1;
+	if(socket_call(ioctlsocket, fd, FIONBIO, &mode) != 0)
+		return 0;
+#else
 	int nonb = 0;
 	int res;
 
@@ -241,7 +249,7 @@ set_non_blocking (int fd)
 	res = fcntl (fd, F_GETFL, 0);
 	if (-1 == res || fcntl (fd, F_SETFL, res | nonb) == -1)
 		return 0;
-
+#endif
 	fd_table[fd].flags.nonblocking = 1;
 	return 1;
 }
@@ -257,14 +265,19 @@ set_non_blocking (int fd)
 int
 set_blocking (int fd)
 {
+#ifdef _WIN32
+	u_long mode = 0;
+	if(socket_call(ioctlsocket, fd, FIONBIO, &mode) != 0)
+		return 0;
+#else
 	int res;
 
 	res = fcntl (fd, F_GETFL, 0);
 	res &= ~O_NONBLOCK;
 	if (-1 == res || fcntl (fd, F_SETFL, res) == -1)
 		return 0;
-
-	fd_table[fd].flags.nonblocking = 1;
+#endif
+	fd_table[fd].flags.nonblocking = 0;
 	return 1;
 }
 
@@ -280,7 +293,7 @@ set_no_delay (int fd)
 {
 	int opt = 1;
 
-	setsockopt (fd, IPPROTO_TCP, TCP_NODELAY, (char *) &opt,
+	socket_call(setsockopt, fd, IPPROTO_TCP, TCP_NODELAY, (char *) &opt,
 		    sizeof (opt));
 }
 
@@ -390,9 +403,6 @@ add_connection (struct Listener *listener, int fd)
 	socklen_t len = sizeof (struct irc_ssaddr);
 	struct irc_ssaddr irn;
 	assert (NULL != listener);
-#ifdef HAVE_LIBCRYPTO
-	fde_t *F = &fd_table[fd];
-#endif
 
 	/* 
 	 * get the client socket name from the socket
@@ -400,7 +410,7 @@ add_connection (struct Listener *listener, int fd)
 	 */
 
 	memset (&irn, 0, sizeof (irn));
-	if (getpeername (fd, (struct sockaddr *) &irn, (socklen_t *) & len))
+	if (socket_call(getpeername, fd, (struct sockaddr *) &irn, (socklen_t *) & len))
 	{
 		report_error (L_ALL, "Failed in adding new connection %s :%s",
 			      get_listener_name (listener), errno);
@@ -462,6 +472,9 @@ add_connection (struct Listener *listener, int fd)
 		report_error (L_ALL, OPT_ERROR_MSG,
 			      get_client_name (new_client, SHOW_IP), errno);
 
+	if (fd_table[fd].tls)
+		SetSSL(new_client);
+
 	if (check_reject (new_client))
 	{
 		exit_client (new_client, new_client, &me,
@@ -469,10 +482,6 @@ add_connection (struct Listener *listener, int fd)
 		return;
 	}
 
-#ifdef HAVE_LIBCRYPTO
-	if (F->ssl)
-		SetSSL (new_client);
-#endif
 
 	/*
 	 * If the listener hints indicate that it is a NONIRC listener,
@@ -599,7 +608,7 @@ comm_checktimeouts (void *notused)
 			hdl = fd_table[fd].timeout_handler;
 			data = fd_table[fd].timeout_data;
 			comm_settimeout (fd, 0, NULL, NULL);
-			hdl (fd, fd_table[fd].timeout_data);
+			hdl (fd, data);
 		}
 	}
 }
@@ -639,7 +648,7 @@ comm_connect_tcp (int fd, const char *host, unsigned short port,
 	 * virtual host IP, for completeness.
 	 *   -- adrian
 	 */
-	if ((clocal != NULL) && (bind (fd, clocal, socklen) < 0))
+	if ((clocal != NULL) && (socket_call(bind, fd, clocal, socklen) < 0))
 	{
 		/* Failure, call the callback with COMM_ERR_BIND */
 		comm_connect_callback (fd, COMM_ERR_BIND);
@@ -768,7 +777,7 @@ comm_connect_tryconnect (int fd, void *notused)
 	if (fd_table[fd].connect.callback == NULL)
 		return;
 
-	retval = connect (fd,
+	retval = socket_call(connect, fd,
 			  (struct sockaddr *) &fd_table[fd].connect.hostaddr,
 			  fd_table[fd].connect.hostaddr.ss_len);
 
@@ -829,7 +838,7 @@ comm_open (int family, int sock_type, int proto, const char *note)
 	 * limit if/when we get an error, but we can deal with that later.
 	 * XXX !!! -- adrian
 	 */
-	fd = socket (family, sock_type, proto);
+	fd = irc_socket (family, sock_type, proto);
 	if (fd < 0)
 		return -1;	/* errno will be passed through, yay.. */
 
@@ -840,7 +849,7 @@ comm_open (int family, int sock_type, int proto, const char *note)
 		      "comm_open: Couldn't set FD %d non blocking: %s", fd,
 		      strerror (errno));
 
-		close (fd);
+		irc_socket_close (fd);
 		return -1;
 	}
 
@@ -860,9 +869,6 @@ comm_accept (int fd, struct irc_ssaddr *pn, int is_ssl)
 {
 	int newfd;
 	socklen_t addrlen = sizeof (struct irc_ssaddr);
-#ifdef HAVE_LIBCRYPTO
-	SSL *ssl = NULL;
-#endif
 
 	if (number_fd >= MASTER_MAX)
 	{
@@ -875,7 +881,7 @@ comm_accept (int fd, struct irc_ssaddr *pn, int is_ssl)
 	 * reserved fd limit, but we can deal with that when comm_open()
 	 * also does it. XXX -- adrian
 	 */
-	newfd = accept (fd, (struct sockaddr *) pn, (socklen_t *) & addrlen);
+	newfd = irc_accept (fd, (struct sockaddr *) pn, (socklen_t *) & addrlen);
 	if (newfd < 0)
 		return -1;
 
@@ -885,118 +891,17 @@ comm_accept (int fd, struct irc_ssaddr *pn, int is_ssl)
 	pn->ss_len = addrlen;
 #endif
 
-#ifdef HAVE_LIBCRYPTO
-	if (is_ssl && ServerInfo.ctx)
-	{
-		int retval;
-		extern char *get_ssl_error (int);
-		fde_t *F = &fd_table[newfd];
-
-		F->connect.hostaddr = *pn;
-		ilog (L_DEBUG, "SSL comm_accept()");
-
-		ssl = SSL_new (ServerInfo.ctx);
-		if (!ssl)
-		{
-			ilog (L_CRIT, "SSL_new() ERROR! -- %s",
-			      ERR_error_string (ERR_get_error (), NULL));
-			close (newfd);
-			return -1;
-		}
-
-		retval = SSL_set_fd (ssl, newfd);
-		if (retval == 0)
-		{
-			ilog (L_DEBUG, "Failed to set SSL fd");
-			return -1;
-		}
-
-		sendto_realops_flags (UMODE_DEBUG, L_ALL,
-				      "SSL_accept() for (socket %d) in progress...", newfd);
-		ilog (L_DEBUG,
-		      "SSL_accept() for (socket %d) in progress...", newfd);
-
-		retval = SSL_accept (ssl);
-		ilog (L_DEBUG, "SSL_accept retval = %d", retval);
-		if (retval <= 0)
-		{
-			retval = SSL_get_error (ssl, retval);
-			ilog (L_DEBUG, "SSL error = %d", retval);
-			switch (retval)
-			{
-			case SSL_ERROR_SYSCALL:
-				if (errno == EINTR || errno == EWOULDBLOCK
-				    || errno == EAGAIN)
-			case SSL_ERROR_WANT_READ:
-			case SSL_ERROR_WANT_WRITE:
-					sendto_realops_flags (UMODE_DEBUG, L_ALL,
-							      "SSL_accept() wants read or write (%s), passing through...",
-							      get_ssl_error(retval));
-
-				ilog (L_DEBUG,
-				      "SSL_accept() wants read or write (%s), passing through...",
-				      get_ssl_error (retval));
-
-				if (retval == SSL_ERROR_WANT_READ)
-					F->flags.accept_read = 1;
-				else if (retval == SSL_ERROR_WANT_WRITE)
-					F->flags.accept_write = 1;
-				else
-					F->flags.accept_read = 1;
-				break;
-
-			default:
-				sendto_realops_flags (UMODE_DEBUG, L_ALL,
-						      "SSL_accept() ERROR! -- %s",
-						      (retval == SSL_ERROR_SSL) ?
-						      ERR_error_string(ERR_get_error (), NULL) :
-						      get_ssl_error (retval));
-
-				ilog (L_DEBUG, "SSL_accept() ERROR! -- %s", (retval == SSL_ERROR_SSL) ?
-				      ERR_error_string (ERR_get_error (), NULL) :
-				      get_ssl_error (retval));
-
-				SSL_free (ssl);
-				close (newfd);
-				return -1;
-			}
-		}
-		else
-		{
-			sendto_realops_flags (UMODE_DEBUG, L_ALL,
-					      "SSL_accept() for %d succeeded!",
-					      newfd);
-			ilog (L_DEBUG, "SSL_accept() for %d succeeded!",
-			      newfd);
-			sendto_realops_flags (UMODE_DEBUG, L_ALL,
-					      "SSL protocol/cipher: %s",
-					      ssl_get_cipher (ssl));
-			ilog (L_DEBUG, "SSL protocol/cipher: %s",
-			      ssl_get_cipher (ssl));
-			sendto_realops_flags (UMODE_DEBUG, L_ALL,
-					      "SSL_state_string_long(): %s",
-					      SSL_state_string_long (ssl));
-			ilog (L_DEBUG, "SSL_state_string_long(): %s",
-			      SSL_state_string_long (ssl));
-		}
-	}
-#endif
 
 	/* Set the socket non-blocking, and other wonderful bits */
 	if (!set_non_blocking (newfd))
 	{
 		ilog (L_CRIT, "comm_accept: Couldn't set FD %d non blocking!",
 		      newfd);
-		close (newfd);
+		irc_socket_close (newfd);
 		return -1;
 	}
 
-#ifdef HAVE_LIBCRYPTO
-	if (is_ssl && ServerInfo.ctx)
-		fd_open (newfd, FD_SOCKET, "Incoming SSL connection", ssl);
-	else
-#endif
-		fd_open (newfd, FD_SOCKET, "Incoming connection", NULL);
+	fd_open (newfd, FD_SOCKET, is_ssl ? "Incoming TLS connection" : "Incoming connection", NULL);
 
 	/* .. and return */
 	return newfd;
@@ -1032,38 +937,5 @@ remove_ipv6_mapping (struct irc_ssaddr *addr)
 	}
 	else
 		addr->ss_len = sizeof (struct sockaddr_in);
-}
-#endif
-
-#ifdef HAVE_LIBCRYPTO
-char *ssl_get_cipher(SSL *ssl)
-{
-	static char buf[400];
-	char bots[10];
-	int bits;
-	SSL_CIPHER *c; 
-
-	buf[0] = '\0';
-
-	switch(ssl->session->ssl_version)
-	{
-	case SSL2_VERSION:
-		strcat(buf, "SSLv2"); break;
-	case SSL3_VERSION:
-		strcat(buf, "SSLv3"); break;
-	case TLS1_VERSION:
-		strcat(buf, "TLSv1"); break;
-	default:
-		strcat(buf, "UNKNOWN");
-	}
-
-	strcat(buf, "-");
-	strcat(buf, SSL_get_cipher(ssl));
-	c = SSL_get_current_cipher(ssl);
-	SSL_CIPHER_get_bits(c, &bits);
-	sprintf(bots, "-%d", bits);
-	strcat(buf, bots);
-	strcat(buf, "bits");
-	return (buf);
 }
 #endif

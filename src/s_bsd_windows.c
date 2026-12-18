@@ -1,6 +1,7 @@
+/* Modified 2026-12-18 for the ShadowIRCd 4.0-1 Windows and Linux port. */
 /*
  *  shadowircd: an advanced Internet Relay Chat Daemon(ircd).
- *  s_bsd_windows.c: Select() functions
+ *  s_bsd_windows.c: Winsock socket table and WSAPoll event loop
  *
  *  Copyright (C) 2004, 2005 William Pitcock <nenolod@nenolod.net>
  *
@@ -23,175 +24,191 @@
  */
 
 #include "stdinc.h"
-#include "fdlist.h"
 #include "s_bsd.h"
-#include "client.h"
-#include "common.h"
-#include "irc_string.h"
-#include "ircdauth.h"
 #include "ircd.h"
-#include "list.h"
-#include "listener.h"
-#include "numeric.h"
-#include "packet.h"
-#include "irc_res.h"
-#include "restart.h"
-#include "s_auth.h"
-#include "s_conf.h"
 #include "s_log.h"
-#include "s_serv.h"
-#include "s_stats.h"
-#include "send.h"
-#include "memory.h"
-#include <io.h>
-#include <winsock2.h>
-#include <ws2tcpip.h>
 
-/*
- * Note that this is only a single list - multiple lists is kinda pointless
- * under select because the list size is a function of the highest FD :-)
- *   -- adrian
- */
+/* SOCKET is pointer-sized, not a small Unix descriptor. Keep the daemon's
+ * indices stable across callbacks without mixing in CRT file descriptors. */
+static SOCKET sockets[HARD_FDLIMIT];
+static unsigned long socket_generation[HARD_FDLIMIT];
 
-static fd_set select_readfds;
-static fd_set select_writefds;
-
-/*
- * You know, I'd rather have these local to comm_select but for some
- * reason my gcc decides that I can't modify them at all..
- *   -- adrian
- */
-static fd_set tmpreadfds;
-static fd_set tmpwritefds;
-
-static void select_update_selectfds(int, short, PF *);
-
-/* XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX */
-/* Private functions */
-
-/*
- * set and clear entries in the select array ..
- */
-static void
-select_update_selectfds(int fd, short event, PF * handler)
+int
+win_socket_errno(int error)
 {
-	/* Update the read / write set */
-	if(event & COMM_SELECT_READ)
+	switch(error)
 	{
-		if(handler)
-			FD_SET(fd, &select_readfds);
-		else
-			FD_CLR(fd, &select_readfds);
-	}
-	if(event & COMM_SELECT_WRITE)
-	{
-		if(handler)
-			FD_SET(fd, &select_writefds);
-		else
-			FD_CLR(fd, &select_writefds);
+	case WSAEWOULDBLOCK: return EWOULDBLOCK;
+	case WSAEINPROGRESS: return EINPROGRESS;
+	case WSAEALREADY: return EALREADY;
+	case WSAEISCONN: return EISCONN;
+	case WSAEINTR: return EINTR;
+	case WSAEMFILE: return EMFILE;
+	case WSAENOTSOCK: return EBADF;
+	case WSAEINVAL: return EINVAL;
+	case WSAEACCES: return EACCES;
+	case WSAEADDRINUSE: return EADDRINUSE;
+	case WSAEADDRNOTAVAIL: return EADDRNOTAVAIL;
+	case WSAECONNREFUSED: return ECONNREFUSED;
+	case WSAECONNRESET: return ECONNRESET;
+	case WSAECONNABORTED: return ECONNABORTED;
+	case WSAENOTCONN: return ENOTCONN;
+	case WSAETIMEDOUT: return ETIMEDOUT;
+	case WSAEHOSTUNREACH: return EHOSTUNREACH;
+	case WSAENETUNREACH: return ENETUNREACH;
+	default: return EIO;
 	}
 }
 
-/* XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX */
-/* Public functions */
+int
+win_socket_result(int result)
+{
+	if(result == SOCKET_ERROR)
+		errno = win_socket_errno(WSAGetLastError());
+	return result;
+}
 
-/*
- * init_netio
- *
- * This is a needed exported function which will be called to initialise
- * the network loop code.
- */
+int
+win_socket_index(SOCKET handle)
+{
+	int fd;
+	if(handle == INVALID_SOCKET)
+		return win_socket_result(SOCKET_ERROR);
+
+	for(fd = LOWEST_SAFE_FD; fd < HARD_FDLIMIT; fd++)
+	{
+		if(sockets[fd] == INVALID_SOCKET)
+		{
+			sockets[fd] = handle;
+			socket_generation[fd]++;
+			return fd;
+		}
+	}
+
+	closesocket(handle);
+	errno = EMFILE;
+	return -1;
+}
+
+SOCKET
+win_socket_handle(int fd)
+{
+	assert(fd >= 0 && fd < HARD_FDLIMIT);
+	return sockets[fd];
+}
+
+void
+win_socket_close(int fd)
+{
+	closesocket(win_socket_handle(fd));
+	sockets[fd] = INVALID_SOCKET;
+}
+
+static void
+stop_winsock(void)
+{
+	WSACleanup();
+}
+
 void
 init_netio(void)
 {
-	WSAData wsaData;
-	int errcode = WSAStartup(MAKEWORD(1, 1), &wsaData);
-
-	FD_ZERO(&select_readfds);
-	FD_ZERO(&select_writefds);
+	WSADATA data;
+	int fd;
+	int error = WSAStartup(MAKEWORD(2, 2), &data);
+	if(error != 0)
+	{
+		fprintf(stderr, "WSAStartup failed (%d)\n", error);
+		exit(EXIT_FAILURE);
+	}
+	atexit(stop_winsock);
+	for(fd = 0; fd < HARD_FDLIMIT; fd++)
+		sockets[fd] = INVALID_SOCKET;
 }
 
-/*
- * comm_setselect
- *
- * This is a needed exported function which will be called to register
- * and deregister interest in a pending IO state for a given FD.
- */
 void
-comm_setselect(int fd, fdlist_t list, unsigned int type, PF * handler,
+comm_setselect(int fd, fdlist_t list, unsigned int type, PF *handler,
 	       void *client_data, time_t timeout)
 {
 	fde_t *F = &fd_table[fd];
-
-	assert(fd >= 0);
 	assert(F->flags.open);
-
+	F->list = list;
 	if(type & COMM_SELECT_READ)
 	{
 		F->read_handler = handler;
 		F->read_data = client_data;
-		select_update_selectfds(fd, COMM_SELECT_READ, handler);
 	}
 	if(type & COMM_SELECT_WRITE)
 	{
 		F->write_handler = handler;
 		F->write_data = client_data;
-		select_update_selectfds(fd, COMM_SELECT_WRITE, handler);
 	}
-
 	if(timeout)
-		F->timeout = CurrentTime + (timeout / 1000);
+		F->timeout = CurrentTime + timeout / 1000;
 }
 
-/*
- * void comm_select(unsigned long delay)
- *
- * Check all connections for new connections and input data that is to be
- * processed. Also check for connections with data queued and whether we can
- * write it out.
- *
- */
 void
 comm_select(unsigned long delay)
 {
-	int num, fd;
-	PF *hdl;
-	fde_t *F;
-	struct timeval to;
+	static WSAPOLLFD pollfds[HARD_FDLIMIT];
+	static int indices[HARD_FDLIMIT];
+	static unsigned long snapshot[HARD_FDLIMIT];
+	int fd, i, count = 0, ready;
 
-	/* Copy over the read/write sets so we don't have to rebuild em */
-	memcpy(&tmpreadfds, &select_readfds, sizeof(fd_set));
-	memcpy(&tmpwritefds, &select_writefds, sizeof(fd_set));
-
-	do
+	for(fd = LOWEST_SAFE_FD; fd <= highest_fd; fd++)
 	{
-		to.tv_sec = 0;
-		to.tv_usec = delay * 1000;
+		fde_t *F = &fd_table[fd];
+		if(!F->flags.open || (!F->read_handler && !F->write_handler))
+			continue;
+		indices[count] = fd;
+		snapshot[count] = socket_generation[fd];
+		pollfds[count].fd = sockets[fd];
+		pollfds[count].events = (F->read_handler ? POLLRDNORM : 0) |
+					 (F->write_handler ? POLLWRNORM : 0);
+		pollfds[count].revents = 0;
+		count++;
 	}
-	while((num = select(highest_fd + 1, &tmpreadfds, &tmpwritefds, NULL, &to)) < 0
-	      && ignoreErrno(errno));
 
+	if(count == 0)
+	{
+		Sleep(delay);
+		set_time();
+		return;
+	}
+	ready = WSAPoll(pollfds, count, (int)delay);
+	if(ready == SOCKET_ERROR)
+	{
+		ilog(L_ERROR, "WSAPoll failed (%d)", WSAGetLastError());
+		Sleep(delay);
+	}
 	set_time();
 
-	for(fd = 0; num > 0 && fd < highest_fd + 1; fd++)
+	for(i = 0; i < count && ready > 0; i++)
 	{
+		short events = pollfds[i].revents;
+		const short errors = POLLHUP | POLLERR | POLLNVAL;
+		PF *handler;
+		fde_t *F;
+		if(!events)
+			continue;
+		ready--;
+		fd = indices[i];
 		F = &fd_table[fd];
-
-		if(FD_ISSET(fd, &tmpreadfds))
+		/* An earlier callback can close a socket and reuse its slot. */
+		if(!F->flags.open || snapshot[i] != socket_generation[fd])
+			continue;
+		if((events & (POLLRDNORM | errors)) && F->read_handler)
 		{
-			hdl = F->read_handler;
+			handler = F->read_handler;
 			F->read_handler = NULL;
-			select_update_selectfds(fd, COMM_SELECT_READ, NULL);
-			if(hdl != NULL)
-				hdl(fd, F->read_data);
+			handler(fd, F->read_data);
 		}
-		if(FD_ISSET(fd, &tmpwritefds))
+		if(F->flags.open && snapshot[i] == socket_generation[fd] &&
+		   (events & (POLLWRNORM | errors)) && F->write_handler)
 		{
-			hdl = F->write_handler;
+			handler = F->write_handler;
 			F->write_handler = NULL;
-			select_update_selectfds(fd, COMM_SELECT_WRITE, NULL);
-			if(hdl != NULL)
-				hdl(fd, F->write_data);
+			handler(fd, F->write_data);
 		}
 	}
 }

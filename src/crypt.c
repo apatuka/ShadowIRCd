@@ -1,3 +1,4 @@
+/* Modified 2026-12-18 for the ShadowIRCd 4.0-1 Windows and Linux port. */
 /*
  *  ircd-hybrid: an advanced Internet Relay Chat Daemon(ircd).
  *  crypt.c: Provides MD5 password crypt() functions.
@@ -325,19 +326,17 @@ MD5Update(context, input, inputLen)
 
 	partLen = 64 - index;
 
-	/* Transform as many times as possible. */
-	if(inputLen >= partLen)
+	/* Only pass complete blocks to MD5Transform. The first block may
+	 * include bytes left from an earlier update. */
+	i = 0;
+	while(inputLen - i >= partLen)
 	{
-		memcpy((void *) &context->buffer[index], (const void *) input, partLen);
+		memcpy(&context->buffer[index], input + i, partLen);
 		MD5Transform(context->state, context->buffer);
-
-		for(i = partLen; i + 63 < inputLen; i += 64)
-			MD5Transform(context->state, &input[i]);
-
+		i += partLen;
 		index = 0;
+		partLen = sizeof(context->buffer);
 	}
-	else
-		i = 0;
 
 	/* Buffer remaining input */
 	memcpy((void *) &context->buffer[index], (const void *) &input[i], inputLen - i);

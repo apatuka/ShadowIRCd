@@ -1,3 +1,4 @@
+/* Modified 2026-12-18 for the ShadowIRCd 4.0-1 Windows and Linux port. */
 /*
  *  shadowircd: an advanced Internet Relay Chat Daemon(ircd).
  *  s_conf.h: A header for the configuration functions.
@@ -448,7 +449,7 @@ extern void delete_conf_item(struct ConfItem *);
 extern void get_printable_conf(struct ConfItem *, char **, char **,
                                char **, int *,char **);
 extern void report_confitem_types(struct Client *, ConfType);
-extern void yyerror(const char *);
+extern int yyerror(const char *);
 extern int conf_yy_fatal_error(const char *);
 extern int conf_fbgets(char *, int, FBFILE *);
 extern void write_conf_line(const struct Client *, struct ConfItem *,

@@ -1,3 +1,4 @@
+/* Modified 2026-12-18 for the ShadowIRCd 4.0-1 Windows and Linux port. */
 /*
  *  shadowircd: an advanced Internet Relay Chat Daemon(ircd).
  *  auth-dns.c: Functions for querying a users host.
@@ -121,6 +122,9 @@ static void
 start_dns_query(struct AuthRequest *auth)
 {
 	struct Client *client_p = auth->client;
+
+	if(ConfigFileEntry.disable_dns)
+		return;
 
 	client_p->localClient->dns_query = MyMalloc(sizeof(struct DNSQuery));
 	client_p->localClient->dns_query->ptr = auth;

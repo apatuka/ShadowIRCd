@@ -1,0 +1,6 @@
+**
+!cmake/
+!cmake/build-mingw-deps.sh
+!cmake/deps/
+!cmake/deps/.gitignore
+!cmake/deps/*.tar.gz

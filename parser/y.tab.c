@@ -1,3 +1,4 @@
+/* Modified 2026-12-18 for the ShadowIRCd 4.0-1 Windows and Linux port. */
 /* A Bison parser, made by GNU Bison 1.875d.  */
 
 /* Skeleton parser for Yacc-like parsing with Bison,
@@ -78,8 +79,6 @@
 
 #include <sys/types.h>
 #include <sys/stat.h>
-
-#include <netinet/in.h>
 
 #include <string.h>
 #include <stdlib.h>

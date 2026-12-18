@@ -1,3 +1,4 @@
+/* Modified 2026-12-18 for the ShadowIRCd 4.0-1 Windows and Linux port. */
 /*
  *  shadowircd: an advanced Internet Relay Chat Daemon(ircd).
  *  s_user.c: User related functions.
@@ -119,13 +120,9 @@ free_user(struct User *user, struct Client *client_p)
 	if(dlink_list_length(&user->channel) || user->invited.head || user->channel.head)
 	{
 		sendto_realops_flags(UMODE_ALL, L_ALL,
-				     "* %#lx user (%s!%s@%s) %#lx %#lx %#lx %lu *",
-				     (unsigned long) client_p,
-				     client_p ? client_p->name : "<noname>", client_p->username,
-				     client_p->host, (unsigned long) user,
-				     (unsigned long) user->invited.head,
-				     (unsigned long) user->channel.head,
-				     dlink_list_length(&user->channel));
+				     "User %s still has %lu channels or pending invitations",
+				     client_p ? client_p->name : "<noname>",
+				     (unsigned long)dlink_list_length(&user->channel));
 		assert(user->invited.head == NULL);
 		assert(user->channel.head == NULL);
 		assert(dlink_list_length(&user->invited) == 0);
@@ -622,7 +619,7 @@ introduce_client(struct Client *client_p, struct Client *source_p)
 					   (unsigned long) source_p->tsinfo,
 					   umodes_as_string(&source_p->umodes), source_p->username,
 					   source_p->host, source_p->ipaddr, source_p->id,
-					   source_p->virthost : "*", source_p->info);
+					   (source_p->flags & FLAGS_USERCLOAK) ? source_p->virthost : "*", source_p->info);
 			else
 				sendto_one(server, "NICK %s %d %lu +%s %s %s %s :%s",
 					   source_p->name, source_p->hopcount + 1,

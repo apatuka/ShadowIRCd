@@ -1,3 +1,4 @@
+/* Modified 2026-12-18 for the ShadowIRCd 4.0-1 Windows and Linux port. */
 /*
  *  shadowircd: an advanced Internet Relay Chat Daemon(ircd).
  *  fdlist.c: Maintains a list of file descriptors.
@@ -22,6 +23,7 @@
  *  $Id: fdlist.c 210 2005-04-17 19:29:44Z nenolod $
  */
 #include "stdinc.h"
+#include "irc_tls.h"
 #include "fdlist.h"
 #include "client.h"		/* struct Client */
 #include "event.h"
@@ -138,26 +140,16 @@ fd_close(int fd)
 	comm_setselect(fd, FDLIST_NONE, 
 		COMM_SELECT_WRITE | COMM_SELECT_READ, NULL, NULL, 0);
 
+	tls_close(fd);
 	F->flags.open = 0;
 	fdlist_update_biggest(fd, 0);
 	number_fd--;
 	memset(F, '\0', sizeof(fde_t));
 	F->timeout = 0;
 
-#ifdef HAVE_LIBCRYPTO
-	F->flags.accept_read = 0;
-	F->flags.accept_write = 0;
-	F->accept_failures = 0;
-	if (F->ssl)
-	{
-		SSL_shutdown(F->ssl);
-		SSL_free(F->ssl);
-		F->ssl = NULL;
-	}
-#endif
 
 	/* Unlike squid, we're actually closing the FD here! -- adrian */
-	close(fd);
+	irc_socket_close(fd);
 }
 
 /*

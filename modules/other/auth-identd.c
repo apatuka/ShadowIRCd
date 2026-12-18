@@ -1,3 +1,4 @@
+/* Modified 2026-12-18 for the ShadowIRCd 4.0-1 Windows and Linux port. */
 /*
  *  shadowircd: an advanced Internet Relay Chat Daemon(ircd).
  *  authentication.c: Functions for querying a users ident.
@@ -54,7 +55,7 @@ static CNCB auth_connect_callback;
 /*
  * authsenderr - handle auth send errors
  */
-void
+static void
 auth_error(struct AuthRequest *auth)
 {
 	++ServerStats->is_abad;
@@ -92,6 +93,9 @@ start_auth_query(struct AuthRequest *auth)
 #else
 	struct sockaddr_in *v4;
 #endif
+
+	if(ConfigFileEntry.disable_auth)
+		return 0;
 
 	auth->lock++;
 
@@ -134,7 +138,7 @@ start_auth_query(struct AuthRequest *auth)
 	 * and machines with multiple IP addresses are common now
 	 */
 	memset(&localaddr, 0, locallen);
-	getsockname(auth->client->localClient->fd, (struct sockaddr *) &localaddr, &locallen);
+	socket_call(getsockname, auth->client->localClient->fd, (struct sockaddr *) &localaddr, &locallen);
 
 #ifdef IPV6
 	remove_ipv6_mapping(&localaddr);
@@ -247,8 +251,8 @@ auth_connect_callback(int fd, int error, void *data)
 		return;
 	}
 
-	if(getsockname(auth->client->localClient->fd, (struct sockaddr *) &us, (socklen_t *) & ulen)
-	   || getpeername(auth->client->localClient->fd, (struct sockaddr *) &them,
+	if(socket_call(getsockname, auth->client->localClient->fd, (struct sockaddr *) &us, (socklen_t *) & ulen)
+	   || socket_call(getpeername, auth->client->localClient->fd, (struct sockaddr *) &them,
 			  (socklen_t *) & tlen))
 	{
 		ilog(L_INFO, "auth get{sock,peer}name error for %s",
@@ -275,7 +279,7 @@ auth_connect_callback(int fd, int error, void *data)
 
 	ircsprintf(authbuf, "%u , %u\r\n", tport, uport);
 
-	if(send(auth->fd, authbuf, strlen(authbuf), 0) == -1)
+	if(socket_call(send, auth->fd, authbuf, strlen(authbuf), 0) == -1)
 	{
 		auth_error(auth);
 		return;
@@ -304,7 +308,7 @@ read_auth_reply(int fd, void *data)
 	int count;
 	char buf[AUTH_BUFSIZ + 1];	/* buffer to read auth reply into */
 
-	len = recv(auth->fd, buf, AUTH_BUFSIZ, 0);
+	len = socket_call(recv, auth->fd, buf, AUTH_BUFSIZ, 0);
 
 	if(len < 0 && ignoreErrno(errno))
 	{

@@ -1,3 +1,4 @@
+/* Modified 2026-12-18 for the ShadowIRCd 4.0-1 Windows and Linux port. */
 /*
  *  shadowircd: an advanced Internet Relay Chat Daemon(ircd).
  *  s_bsd.h: A header for the network subsystem.
@@ -27,6 +28,7 @@
 
 #include "setup.h"       
 #include "fdlist.h"
+#include "ircd_socket.h"
 
 /* Size of a read buffer */
 #define READBUF_SIZE    16384   /* used by src/packet.c and src/s_serv.c */

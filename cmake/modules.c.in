@@ -1,0 +1,11 @@
+#include "stdinc.h"
+#include "tools.h"
+#include "modules.h"
+
+@declarations@
+void load_all_modules(int warn)
+{
+    (void)warn;
+    mod_add_cmd(&error_msgtab);
+    mod_add_cmd(&hash_msgtab);
+@initializers@}

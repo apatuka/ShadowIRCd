@@ -1,3 +1,4 @@
+/* Modified 2026-12-18 for the ShadowIRCd 4.0-1 Windows and Linux port. */
 /*
  *  shadowircd: an advanced Internet Relay Chat Daemon(ircd).
  *  fdlist.h: The file descriptor list header.
@@ -122,6 +123,7 @@ struct _fde {
         SSL *ssl;
         int accept_failures;
 #endif
+   struct tls_session *tls;
    int pflags;
 };
 

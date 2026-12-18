@@ -1,3 +1,4 @@
+/* Modified 2026-12-18 for the ShadowIRCd 4.0-1 Windows and Linux port. */
 /*
  *  shadowircd: an advanced Internet Relay Chat Daemon(ircd).
  *  packet.c: Packet handlers.
@@ -22,6 +23,7 @@
  *  $Id: packet.c 308 2005-04-30 01:33:52Z nenolod $
  */
 #include "stdinc.h"
+#include "irc_tls.h"
 #include "tools.h"
 #include "s_bsd.h"
 #include "s_conf.h"
@@ -313,9 +315,6 @@ read_packet (int fd, void *data)
 	struct Client *client_p = data;
 	int length = 0;
 	int fd_r;
-#ifdef HAVE_LIBCRYPTO
-	fde_t *F = &fd_table[fd];
-#endif
 #ifndef NDEBUG
 	struct hook_io_data hdata;
 #endif
@@ -325,98 +324,9 @@ read_packet (int fd, void *data)
 
 	fd_r = client_p->localClient->fd;
 
-	/*
-	 * Read some data. We *used to* do anti-flood protection here, but
-	 * I personally think it makes the code too hairy to make sane.
-	 *     -- adrian
-	 */
-
-	/*
- 	 * Here's how this new SSL code works:
-	 *
-	 * File descriptors have SSL properties. OpenSSL calls back routines which
-	 * set these properties. It's sort of like how the new authentication
-	 * sentinel system works.
-	 */
-#ifdef HAVE_LIBCRYPTO
-	if (F && F->ssl)
-	{
-		extern char *get_ssl_error (int);
-
-		if (F->flags.accept_read)
-		{
-			int ret;
-
-			if ((ret = SSL_accept (F->ssl)) > 0)
-				F->flags.accept_read = 0;
-			else if (F->accept_failures < 4)
-			{
-				int val = SSL_get_error (F->ssl, ret);
-				sendto_realops_flags (UMODE_DEBUG,
-						      L_ALL,
-						      "SSL_accept() for %s (socket %d) wanting READ error! -- %s",
-						      inetntoa ((char *) &(F->connect.hostaddr)),
-						      F->fd, (val == SSL_ERROR_SSL) ? 
-						      ERR_error_string(ERR_get_error (), NULL) : get_ssl_error (val));
-				sendto_realops_flags (UMODE_DEBUG,
-						      L_ALL,
-						      "BIO_sock_should_retry(): %d",
-						      BIO_sock_should_retry
-						      (ret));
-				if (val == SSL_ERROR_SYSCALL)
-				{
-					int err = ERR_get_error ();
-					if (err)
-						sendto_realops_flags
-							(UMODE_DEBUG, L_ALL, "ERR_get_error() -- %s",
-							 ERR_error_string (err, NULL));
-					else
-						sendto_realops_flags
-							(UMODE_DEBUG, L_ALL, "more error info -- %s",
-							 (ret == -1) ? strerror (errno) :
-							 "got EOF, protocol violation");
-				}
-				sendto_realops_flags (UMODE_DEBUG, L_ALL,
-						      "SSL_state_string_long(): %s", SSL_state_string_long (F->ssl));
-				F->accept_failures++;
-			}
-			length = -1;
-			errno = EAGAIN;
-		}
-		else
-		{
-
-			length = SSL_read (F->ssl, readBuf, READBUF_SIZE);
-
-			if (length <= 0)
-			{
-				int val = SSL_get_error (F->ssl, length);
-				sendto_realops_flags (UMODE_DEBUG, L_ALL,
-						      "SSL_read() for %s (socket %d) ERROR! -- %s",
-						      inetntoa ((char *) &(F->connect.hostaddr)),
-						      F->fd, (val == SSL_ERROR_SSL) ?
-						      ERR_error_string(ERR_get_error (), NULL) :
-						      get_ssl_error (val));
-				if (val == SSL_ERROR_SYSCALL)
-				{
-					int err = ERR_get_error ();
-					if (err)
-						sendto_realops_flags
-							(UMODE_DEBUG, L_ALL,
-							 "ERR_get_error() -- %s", ERR_error_string (err, NULL));
-					else
-						sendto_realops_flags
-							(UMODE_DEBUG, L_ALL, "more error info -- %s",
-							 (length == -1) ? strerror (errno) : "got EOF, protocol violation");
-				}
-				else
-					errno = EAGAIN;
-			}
-		}
-	}
-	else
-#endif
-		length = recv (fd_r, readBuf, READBUF_SIZE, 0);
+read_more:
+	length = fd_table[fd_r].tls ? tls_read(fd_r, readBuf, READBUF_SIZE)
+	                            : socket_call(recv, fd_r, readBuf, READBUF_SIZE, 0);
 
 	if (length <= 0)
 	{
@@ -473,10 +383,8 @@ read_packet (int fd, void *data)
 
 	if (!IsDefunct (client_p))
 	{
-		/*
-		 * If we get here, we need to register for another
-		 * COMM_SELECT_READ 
-		 */
+		if (tls_pending(fd_r))
+			goto read_more;
 		if (PARSE_AS_SERVER (client_p))
 		{
 			comm_setselect (fd_r, FDLIST_SERVER,
