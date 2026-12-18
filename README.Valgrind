@@ -1,0 +1,19 @@
+# $Id: README.Valgrind 191 2005-04-11 19:35:42Z nenolod $
+
+When committing something major to CVS, it is preferable that you run the 
+code through Valgrind. To do this, make sure the IRCd is compiled to use 
+poll(), and then run valgrind. Use the testsuite to demonstrate common 
+loads.
+
+You should use the following as your parameters to Valgrind.
+
+$ valgrind --gdb-attach=yes ircd -foreground
+
+Bugs concerning glibc should be ignored, unless we can create a workaround 
+in the code for them. I plan on adding valgrind-specific statements, so 
+that the debug process is enhanced.
+
+To reiterate, electricfence should not be used anymore. Support for it has 
+been removed from CVS. 
+
+   --nenolod

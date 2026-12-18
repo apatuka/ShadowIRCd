@@ -1,0 +1,7 @@
+These changes were mostly done by William Pitcock. <nenolod -at- nenolod.net>
+
+The changes are as follows:
+
+* chartables.c is pregenerated.
+* the PCRE api has been made available everywhere in the IRCd.
+

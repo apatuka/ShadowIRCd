@@ -1,0 +1,17 @@
+# $Id: Makefile.in 191 2005-04-11 19:35:42Z nenolod $
+INSTALL		= @INSTALL@
+INSTALL_DATA	= @INSTALL_DATA@
+RM		= @RM@
+prefix		= $(DESTDIR)@prefix@
+mandir          = @mandir@
+
+all:
+
+install:
+	mkdir -p $(mandir)/man8
+	$(INSTALL_DATA) ircd.8 $(mandir)/man8/
+
+distclean:
+	${RM} -f Makefile
+
+.PHONY: install distclean

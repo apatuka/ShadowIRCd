@@ -1,0 +1,1114 @@
+------------------------------------------------------------------------
+r267 | nenolod | 2005-04-23 23:00:58 -0500 (Sat, 23 Apr 2005) | 2 lines
+
+Update auth-dns.c in release tree.
+
+------------------------------------------------------------------------
+r265 | nenolod | 2005-04-23 21:35:37 -0500 (Sat, 23 Apr 2005) | 2 lines
+
+Fix release-4.0 target.
+
+------------------------------------------------------------------------
+r263 | nenolod | 2005-04-23 21:32:16 -0500 (Sat, 23 Apr 2005) | 2 lines
+
+fix static compiling
+
+------------------------------------------------------------------------
+r261 | nenolod | 2005-04-23 20:45:18 -0500 (Sat, 23 Apr 2005) | 2 lines
+
+Finish help.conf.
+
+------------------------------------------------------------------------
+r260 | nenolod | 2005-04-23 20:16:32 -0500 (Sat, 23 Apr 2005) | 2 lines
+
+Document a few commands here.
+
+------------------------------------------------------------------------
+r259 | anifinder | 2005-04-23 20:10:06 -0500 (Sat, 23 Apr 2005) | 2 lines
+
+More help.conf documentation for review
+
+------------------------------------------------------------------------
+r258 | anifinder | 2005-04-23 19:54:28 -0500 (Sat, 23 Apr 2005) | 2 lines
+
+Initial template for help.conf documentation
+
+------------------------------------------------------------------------
+r257 | nenolod | 2005-04-23 18:09:53 -0500 (Sat, 23 Apr 2005) | 2 lines
+
+Update release serial.
+
+------------------------------------------------------------------------
+r256 | nenolod | 2005-04-23 18:02:45 -0500 (Sat, 23 Apr 2005) | 2 lines
+
+Fix locking in auth-dns.c
+
+------------------------------------------------------------------------
+r255 | nenolod | 2005-04-22 23:15:37 -0500 (Fri, 22 Apr 2005) | 2 lines
+
+Update TODO.
+
+------------------------------------------------------------------------
+r254 | nenolod | 2002-01-28 18:49:35 -0600 (Mon, 28 Jan 2002) | 2 lines
+
+Updates here -- support intel c compiler, fix locking in auth-dns.
+
+------------------------------------------------------------------------
+r253 | nenolod | 2002-01-28 18:49:03 -0600 (Mon, 28 Jan 2002) | 2 lines
+
+Updated auth system.
+
+------------------------------------------------------------------------
+r247 | nenolod | 2005-04-21 10:29:17 -0500 (Thu, 21 Apr 2005) | 2 lines
+
+Kludges.
+
+------------------------------------------------------------------------
+r246 | nenolod | 2005-04-21 09:49:51 -0500 (Thu, 21 Apr 2005) | 2 lines
+
+Some locking modifications here.
+
+------------------------------------------------------------------------
+r245 | nenolod | 2005-04-21 09:35:00 -0500 (Thu, 21 Apr 2005) | 2 lines
+
+Add set_blocking().
+
+------------------------------------------------------------------------
+r242 | nenolod | 2005-04-21 09:29:10 -0500 (Thu, 21 Apr 2005) | 2 lines
+
+Prepare to branch off stable/release.
+
+------------------------------------------------------------------------
+r241 | nenolod | 2005-04-21 08:46:50 -0500 (Thu, 21 Apr 2005) | 2 lines
+
+Update ERRATA document.
+
+------------------------------------------------------------------------
+r240 | nenolod | 2005-04-21 08:35:03 -0500 (Thu, 21 Apr 2005) | 2 lines
+
+Implement a new WHOWAS numeric.
+
+------------------------------------------------------------------------
+r239 | nenolod | 2005-04-20 23:52:56 -0500 (Wed, 20 Apr 2005) | 2 lines
+
+Add hinting support for NONIRC clients.
+
+------------------------------------------------------------------------
+r238 | nenolod | 2005-04-20 23:45:09 -0500 (Wed, 20 Apr 2005) | 4 lines
+
+Initial support for listener hinting. Fix a dlink list corruption issue
+inside the authentication sentinel mutex code. This also appears to fix 
+ShadowIRCd under MacOS X, meep meep!
+
+------------------------------------------------------------------------
+r237 | nenolod | 2005-04-20 00:01:39 -0500 (Wed, 20 Apr 2005) | 2 lines
+
+Remove reference to badwords.conf.
+
+------------------------------------------------------------------------
+r236 | nenolod | 2005-04-19 21:56:26 -0500 (Tue, 19 Apr 2005) | 2 lines
+
+Supress a warning here.
+
+------------------------------------------------------------------------
+r235 | nenolod | 2005-04-19 21:55:57 -0500 (Tue, 19 Apr 2005) | 2 lines
+
+Fix operspy module
+
+------------------------------------------------------------------------
+r234 | nenolod | 2005-04-19 21:55:04 -0500 (Tue, 19 Apr 2005) | 2 lines
+
+all walking of global_client_list is done backwards
+
+------------------------------------------------------------------------
+r233 | nenolod | 2005-04-19 21:49:37 -0500 (Tue, 19 Apr 2005) | 2 lines
+
+Tail to head recursion.
+
+------------------------------------------------------------------------
+r232 | nenolod | 2005-04-19 21:35:03 -0500 (Tue, 19 Apr 2005) | 3 lines
+
+Remove the channel filter code. It appears to make the ircd unstable, 
+and can be provided by a module.
+
+------------------------------------------------------------------------
+r231 | nenolod | 2005-04-19 12:36:06 -0500 (Tue, 19 Apr 2005) | 2 lines
+
+Reliability fix for walking dlink lists.
+
+------------------------------------------------------------------------
+r230 | nenolod | 2005-04-19 08:35:57 -0500 (Tue, 19 Apr 2005) | 2 lines
+
+Fix the infamous core on OS X issue.
+
+------------------------------------------------------------------------
+r229 | nenolod | 2005-04-19 01:22:51 -0500 (Tue, 19 Apr 2005) | 2 lines
+
+Cosmetic changes.
+
+------------------------------------------------------------------------
+r228 | nenolod | 2005-04-19 00:43:39 -0500 (Tue, 19 Apr 2005) | 2 lines
+
+Remove an SID from being printed as debug statement.
+
+------------------------------------------------------------------------
+r227 | nenolod | 2005-04-19 00:38:35 -0500 (Tue, 19 Apr 2005) | 2 lines
+
+More work here.
+
+------------------------------------------------------------------------
+r226 | nenolod | 2005-04-19 00:17:35 -0500 (Tue, 19 Apr 2005) | 2 lines
+
+Fix a potential disaster there.
+
+------------------------------------------------------------------------
+r225 | nenolod | 2005-04-19 00:14:16 -0500 (Tue, 19 Apr 2005) | 2 lines
+
+If (m == list->head) then delete m from the list and readd it.
+
+------------------------------------------------------------------------
+r224 | nenolod | 2005-04-18 23:51:38 -0500 (Mon, 18 Apr 2005) | 2 lines
+
+Update ERRATA document.
+
+------------------------------------------------------------------------
+r223 | nenolod | 2005-04-18 23:45:41 -0500 (Mon, 18 Apr 2005) | 4 lines
+
+I fixed DLink! It appears that the tools.h dlink was craq++'ed. Inlining 
+functions is a pain in the ass and provides no true performance 
+adjustment, so remove that.
+
+------------------------------------------------------------------------
+r222 | nenolod | 2005-04-18 23:25:21 -0500 (Mon, 18 Apr 2005) | 3 lines
+
+Fix a programming error which may be causing the wierd linked list 
+issues.
+
+------------------------------------------------------------------------
+r221 | nenolod | 2005-04-18 22:24:25 -0500 (Mon, 18 Apr 2005) | 2 lines
+
+Fix compile error under gcc4. <3 gcc4.
+
+------------------------------------------------------------------------
+r220 | nenolod | 2005-04-18 22:03:24 -0500 (Mon, 18 Apr 2005) | 2 lines
+
+Inefficient bursting code. Fixed.
+
+------------------------------------------------------------------------
+r219 | nenolod | 2005-04-18 20:15:42 -0500 (Mon, 18 Apr 2005) | 3 lines
+
+Fix an infinite loop in here. Reported by DeimosFawkes 
+<deimosfawkes@subnova.com>.
+
+------------------------------------------------------------------------
+r218 | nenolod | 2005-04-18 16:36:28 -0500 (Mon, 18 Apr 2005) | 3 lines
+
+Fix an issue where sockets would be set blocking if SSL support wasn't 
+compiled in.
+
+------------------------------------------------------------------------
+r217 | nenolod | 2005-04-18 16:35:02 -0500 (Mon, 18 Apr 2005) | 2 lines
+
+Update ERRATA document.
+
+------------------------------------------------------------------------
+r216 | nenolod | 2005-04-18 16:34:23 -0500 (Mon, 18 Apr 2005) | 2 lines
+
+XXX: Fix SSL negotiation, but it currently blocks! FIX IN 4.1!
+
+------------------------------------------------------------------------
+r215 | nenolod | 2005-04-18 16:20:40 -0500 (Mon, 18 Apr 2005) | 2 lines
+
+Fix a topic desync issue.
+
+------------------------------------------------------------------------
+r214 | nenolod | 2005-04-18 00:01:56 -0500 (Mon, 18 Apr 2005) | 2 lines
+
+Make sure we distclean in parser/
+
+------------------------------------------------------------------------
+r213 | nenolod | 2005-04-17 20:28:54 -0500 (Sun, 17 Apr 2005) | 2 lines
+
+Fixes for SSL engine.
+
+------------------------------------------------------------------------
+r212 | nenolod | 2005-04-17 14:55:04 -0500 (Sun, 17 Apr 2005) | 2 lines
+
+Make check_pings_list scale better, using hinting.
+
+------------------------------------------------------------------------
+r211 | nenolod | 2005-04-17 14:30:00 -0500 (Sun, 17 Apr 2005) | 2 lines
+
+Remove unreal SSL code.
+
+------------------------------------------------------------------------
+r210 | nenolod | 2005-04-17 14:29:44 -0500 (Sun, 17 Apr 2005) | 2 lines
+
+SSL engine updates. Needs testing.
+
+------------------------------------------------------------------------
+r209 | nenolod | 2005-04-17 12:40:30 -0500 (Sun, 17 Apr 2005) | 2 lines
+
+Some tweaks to the Windows I/O engine.
+
+------------------------------------------------------------------------
+r208 | nenolod | 2005-04-17 12:21:37 -0500 (Sun, 17 Apr 2005) | 2 lines
+
+WINDOWS_COMPILE automatically enabled on WIN32 systems
+
+------------------------------------------------------------------------
+r207 | nenolod | 2005-04-17 12:20:35 -0500 (Sun, 17 Apr 2005) | 2 lines
+
+Windows support milestone 2.
+
+------------------------------------------------------------------------
+r206 | nenolod | 2005-04-15 23:05:08 -0500 (Fri, 15 Apr 2005) | 2 lines
+
+Add errata document.
+
+------------------------------------------------------------------------
+r205 | nenolod | 2005-04-15 22:39:39 -0500 (Fri, 15 Apr 2005) | 4 lines
+
+Fix some infinite loop issues. dlink->prev will always eventually be 
+NULL by design, while dlinkAddTail can sometimes change the value of 
+dlink->next.
+
+------------------------------------------------------------------------
+r204 | nenolod | 2005-04-15 22:33:47 -0500 (Fri, 15 Apr 2005) | 2 lines
+
+Make ircd walk hooks backwards, thus ensuring it can reach an end.
+
+------------------------------------------------------------------------
+r203 | nenolod | 2005-04-15 22:33:08 -0500 (Fri, 15 Apr 2005) | 2 lines
+
+Remove a few debugging statements.
+
+------------------------------------------------------------------------
+r202 | nenolod | 2005-04-15 22:31:49 -0500 (Fri, 15 Apr 2005) | 2 lines
+
+Fix list output
+
+------------------------------------------------------------------------
+r201 | nenolod | 2005-04-15 22:18:07 -0500 (Fri, 15 Apr 2005) | 2 lines
+
+Fixes!
+
+------------------------------------------------------------------------
+r200 | nenolod | 2005-04-14 23:29:55 -0500 (Thu, 14 Apr 2005) | 2 lines
+
+Fixes.
+
+------------------------------------------------------------------------
+r199 | nenolod | 2005-04-14 17:11:05 -0500 (Thu, 14 Apr 2005) | 2 lines
+
+Remove dbuf dependency here.
+
+------------------------------------------------------------------------
+r198 | nenolod | 2005-04-14 16:54:45 -0500 (Thu, 14 Apr 2005) | 2 lines
+
+Slayed sendq entirely from the ircd.
+
+------------------------------------------------------------------------
+r197 | nenolod | 2005-04-12 22:50:52 -0500 (Tue, 12 Apr 2005) | 2 lines
+
+Another year.
+
+------------------------------------------------------------------------
+r196 | nenolod | 2005-04-12 00:26:38 -0500 (Tue, 12 Apr 2005) | 2 lines
+
+More tweaks here.
+
+------------------------------------------------------------------------
+r195 | nenolod | 2005-04-12 00:21:21 -0500 (Tue, 12 Apr 2005) | 2 lines
+
+Some tweaks.
+
+------------------------------------------------------------------------
+r194 | nenolod | 2005-04-12 00:09:36 -0500 (Tue, 12 Apr 2005) | 2 lines
+
+Add some language files here.
+
+------------------------------------------------------------------------
+r193 | nenolod | 2005-04-11 17:27:34 -0500 (Mon, 11 Apr 2005) | 2 lines
+
+Fix a warning here.
+
+------------------------------------------------------------------------
+r192 | nenolod | 2005-04-11 17:26:48 -0500 (Mon, 11 Apr 2005) | 2 lines
+
+Safe linker, more extensible too.
+
+------------------------------------------------------------------------
+r191 | nenolod | 2005-04-11 14:35:42 -0500 (Mon, 11 Apr 2005) | 2 lines
+
+Fix keywords.
+
+------------------------------------------------------------------------
+r190 | nenolod | 2005-04-11 14:34:06 -0500 (Mon, 11 Apr 2005) | 2 lines
+
+Add Id keyword
+
+------------------------------------------------------------------------
+r189 | nenolod | 2005-04-11 14:33:35 -0500 (Mon, 11 Apr 2005) | 2 lines
+
+Add Revision tracking.
+
+------------------------------------------------------------------------
+r188 | nenolod | 2005-04-11 14:32:38 -0500 (Mon, 11 Apr 2005) | 2 lines
+
+Add revision tracking too.
+
+------------------------------------------------------------------------
+r187 | nenolod | 2005-04-11 14:31:56 -0500 (Mon, 11 Apr 2005) | 2 lines
+
+Enable $Id: ChangeLog 307 2005-04-30 01:29:01Z nenolod $ tracking.
+
+------------------------------------------------------------------------
+r186 | nenolod | 2005-04-11 13:53:22 -0500 (Mon, 11 Apr 2005) | 2 lines
+
+Split DNS out and fix some memory issues.
+
+------------------------------------------------------------------------
+r185 | nenolod | 2005-04-11 12:24:38 -0500 (Mon, 11 Apr 2005) | 2 lines
+
+Implement auth locking.
+
+------------------------------------------------------------------------
+r184 | nenolod | 2005-04-11 09:52:54 -0500 (Mon, 11 Apr 2005) | 2 lines
+
+Split things into an authentication framework.
+
+------------------------------------------------------------------------
+r183 | nenolod | 2005-04-11 08:52:28 -0500 (Mon, 11 Apr 2005) | 2 lines
+
+Clean up some hook related things.
+
+------------------------------------------------------------------------
+r182 | nenolod | 2005-04-11 00:39:24 -0500 (Mon, 11 Apr 2005) | 2 lines
+
+Added support for parsing of XML elements.
+
+------------------------------------------------------------------------
+r181 | nenolod | 2005-04-10 23:03:50 -0500 (Sun, 10 Apr 2005) | 2 lines
+
+We are now in prerelease mode.
+
+------------------------------------------------------------------------
+r180 | nenolod | 2005-04-10 22:39:04 -0500 (Sun, 10 Apr 2005) | 3 lines
+
+isupport API adds unneeded whitespace, efficient way is to just deal 
+with it in messages.tab
+
+------------------------------------------------------------------------
+r179 | nenolod | 2005-04-10 22:32:00 -0500 (Sun, 10 Apr 2005) | 2 lines
+
+Remove a debug statement.
+
+------------------------------------------------------------------------
+r178 | nenolod | 2005-04-10 22:30:43 -0500 (Sun, 10 Apr 2005) | 2 lines
+
+Fix some issues with the isupport system.
+
+------------------------------------------------------------------------
+r177 | nenolod | 2005-04-10 22:21:22 -0500 (Sun, 10 Apr 2005) | 2 lines
+
+Welcome to the new isupport API. Approved by richard.
+
+------------------------------------------------------------------------
+r176 | nenolod | 2005-04-06 12:34:37 -0500 (Wed, 06 Apr 2005) | 2 lines
+
+Heh.
+
+------------------------------------------------------------------------
+r175 | nenolod | 2005-04-06 12:18:52 -0500 (Wed, 06 Apr 2005) | 2 lines
+
+Build parser file.
+
+------------------------------------------------------------------------
+r174 | nenolod | 2005-04-06 12:04:37 -0500 (Wed, 06 Apr 2005) | 2 lines
+
+More work on x86/TinyCC, some other bugfixes.
+
+------------------------------------------------------------------------
+r173 | nenolod | 2005-04-05 21:41:41 -0500 (Tue, 05 Apr 2005) | 2 lines
+
+Add a hint for libparser.
+
+------------------------------------------------------------------------
+r172 | nenolod | 2005-04-05 21:40:55 -0500 (Tue, 05 Apr 2005) | 2 lines
+
+It builds now. Now to move the glue over.
+
+------------------------------------------------------------------------
+r171 | nenolod | 2005-04-05 21:35:55 -0500 (Tue, 05 Apr 2005) | 2 lines
+
+Remove some things there.
+
+------------------------------------------------------------------------
+r170 | nenolod | 2005-04-05 21:24:56 -0500 (Tue, 05 Apr 2005) | 2 lines
+
+parser/lexer -> libparser
+
+------------------------------------------------------------------------
+r169 | nenolod | 2005-04-05 12:25:15 -0500 (Tue, 05 Apr 2005) | 2 lines
+
+Added support for multi-property config gestures.
+
+------------------------------------------------------------------------
+r168 | nenolod | 2005-04-04 20:40:17 -0500 (Mon, 04 Apr 2005) | 2 lines
+
+Remove stupid printing of stuff.
+
+------------------------------------------------------------------------
+r167 | nenolod | 2005-04-04 20:36:40 -0500 (Mon, 04 Apr 2005) | 2 lines
+
+Parser overhaul.
+
+------------------------------------------------------------------------
+r166 | nenolod | 2005-04-04 17:06:44 -0500 (Mon, 04 Apr 2005) | 2 lines
+
+We now support epoll. I also fixed a documentation issue.
+
+------------------------------------------------------------------------
+r165 | nenolod | 2005-04-04 02:07:40 -0500 (Mon, 04 Apr 2005) | 2 lines
+
+Update config.pl script.
+
+------------------------------------------------------------------------
+r164 | nenolod | 2005-04-04 02:02:07 -0500 (Mon, 04 Apr 2005) | 2 lines
+
+epoll works now
+
+------------------------------------------------------------------------
+r163 | nenolod | 2005-04-04 01:40:05 -0500 (Mon, 04 Apr 2005) | 2 lines
+
+Some touchups.
+
+------------------------------------------------------------------------
+r162 | nenolod | 2005-04-04 01:37:01 -0500 (Mon, 04 Apr 2005) | 2 lines
+
+Update documentation in anticipation of the May 19th release.
+
+------------------------------------------------------------------------
+r161 | nenolod | 2005-04-04 01:24:32 -0500 (Mon, 04 Apr 2005) | 2 lines
+
+Updates here.
+
+------------------------------------------------------------------------
+r160 | nenolod | 2005-04-04 01:13:54 -0500 (Mon, 04 Apr 2005) | 2 lines
+
+Disconnect servers on error.
+
+------------------------------------------------------------------------
+r159 | nenolod | 2005-04-03 23:36:55 -0500 (Sun, 03 Apr 2005) | 2 lines
+
+Remove that moniker.
+
+------------------------------------------------------------------------
+r158 | nenolod | 2005-04-03 23:30:09 -0500 (Sun, 03 Apr 2005) | 2 lines
+
+Remove that moniker.
+
+------------------------------------------------------------------------
+r157 | nenolod | 2005-04-03 22:36:45 -0500 (Sun, 03 Apr 2005) | 2 lines
+
+Hehe.
+
+------------------------------------------------------------------------
+r156 | nenolod | 2005-04-03 22:24:44 -0500 (Sun, 03 Apr 2005) | 2 lines
+
+More updates.
+
+------------------------------------------------------------------------
+r155 | nenolod | 2005-04-03 22:19:32 -0500 (Sun, 03 Apr 2005) | 2 lines
+
+Updates.
+
+------------------------------------------------------------------------
+r154 | nenolod | 2005-04-03 21:45:40 -0500 (Sun, 03 Apr 2005) | 2 lines
+
+Update
+
+------------------------------------------------------------------------
+r153 | nenolod | 2005-04-03 21:43:04 -0500 (Sun, 03 Apr 2005) | 2 lines
+
+Fixes.
+
+------------------------------------------------------------------------
+r152 | nenolod | 2005-04-03 21:28:10 -0500 (Sun, 03 Apr 2005) | 2 lines
+
+Fixes.
+
+------------------------------------------------------------------------
+r151 | nenolod | 2005-04-03 20:37:15 -0500 (Sun, 03 Apr 2005) | 2 lines
+
+More craq++.
+
+------------------------------------------------------------------------
+r150 | nenolod | 2005-04-03 20:35:37 -0500 (Sun, 03 Apr 2005) | 2 lines
+
+Updated SSL code.
+
+------------------------------------------------------------------------
+r149 | nenolod | 2005-04-03 17:48:10 -0500 (Sun, 03 Apr 2005) | 2 lines
+
+Fix a typo.
+
+------------------------------------------------------------------------
+r148 | nenolod | 2005-04-03 17:46:02 -0500 (Sun, 03 Apr 2005) | 2 lines
+
+SSL fixes.
+
+------------------------------------------------------------------------
+r147 | nenolod | 2005-04-03 16:32:15 -0500 (Sun, 03 Apr 2005) | 2 lines
+
+Message change
+
+------------------------------------------------------------------------
+r146 | nenolod | 2005-04-03 16:30:32 -0500 (Sun, 03 Apr 2005) | 2 lines
+
+Remove perl stuff.
+
+------------------------------------------------------------------------
+r145 | nenolod | 2005-04-03 16:28:44 -0500 (Sun, 03 Apr 2005) | 2 lines
+
+Remove shadowdns.
+
+------------------------------------------------------------------------
+r144 | nenolod | 2005-04-03 16:27:49 -0500 (Sun, 03 Apr 2005) | 3 lines
+
+More servlink removal cleanups.
+
+
+------------------------------------------------------------------------
+r143 | nenolod | 2005-04-03 16:26:45 -0500 (Sun, 03 Apr 2005) | 2 lines
+
+More fixes.
+
+------------------------------------------------------------------------
+r142 | nenolod | 2005-04-03 16:23:39 -0500 (Sun, 03 Apr 2005) | 2 lines
+
+Fix configure script.
+
+------------------------------------------------------------------------
+r141 | nenolod | 2005-04-03 16:18:51 -0500 (Sun, 03 Apr 2005) | 2 lines
+
+Remove socketpair dependency, this probably breaks things.
+
+------------------------------------------------------------------------
+r140 | nenolod | 2005-04-03 16:10:32 -0500 (Sun, 03 Apr 2005) | 2 lines
+
+Kill servlink.
+
+------------------------------------------------------------------------
+r139 | nenolod | 2005-04-03 16:09:44 -0500 (Sun, 03 Apr 2005) | 2 lines
+
+Slayed servlink.
+
+------------------------------------------------------------------------
+r138 | nenolod | 2005-04-03 15:11:05 -0500 (Sun, 03 Apr 2005) | 3 lines
+
+This should fix the SSL issue. (Unless you are on sigio, then you're just 
+screwed.)
+
+------------------------------------------------------------------------
+r137 | nenolod | 2005-04-03 14:46:33 -0500 (Sun, 03 Apr 2005) | 2 lines
+
+Updates.
+
+------------------------------------------------------------------------
+r136 | nenolod | 2005-04-03 14:45:42 -0500 (Sun, 03 Apr 2005) | 2 lines
+
+BORK BORK BORK
+
+------------------------------------------------------------------------
+r135 | nenolod | 2005-03-31 17:15:41 -0600 (Thu, 31 Mar 2005) | 2 lines
+
+Build system fixes. Perl stuff is sorta there. Heavily broken though.
+
+------------------------------------------------------------------------
+r134 | nenolod | 2005-03-30 12:00:56 -0600 (Wed, 30 Mar 2005) | 2 lines
+
+Fun with perl!
+
+------------------------------------------------------------------------
+r133 | nenolod | 2005-03-30 10:39:47 -0600 (Wed, 30 Mar 2005) | 2 lines
+
+Updates here.
+
+------------------------------------------------------------------------
+r132 | nenolod | 2005-03-29 22:35:35 -0600 (Tue, 29 Mar 2005) | 3 lines
+
+Fix a few bugs here, shadow was broken on non-glibc systems. Should work 
+now.
+
+------------------------------------------------------------------------
+r131 | nenolod | 2005-03-29 20:34:54 -0600 (Tue, 29 Mar 2005) | 2 lines
+
+Updates. Removed some whitespace in /list output.
+
+------------------------------------------------------------------------
+r130 | nenolod | 2005-03-29 19:06:47 -0600 (Tue, 29 Mar 2005) | 2 lines
+
+We support more stuff now.
+
+------------------------------------------------------------------------
+r129 | nenolod | 2005-03-29 18:59:03 -0600 (Tue, 29 Mar 2005) | 2 lines
+
+Drop servers with invalid SID.
+
+------------------------------------------------------------------------
+r128 | nenolod | 2005-03-29 10:33:10 -0600 (Tue, 29 Mar 2005) | 3 lines
+
+Generate a backtrace on systems that support it, so far Linux and 
+Syllable.
+
+------------------------------------------------------------------------
+r127 | nenolod | 2005-03-28 23:51:25 -0600 (Mon, 28 Mar 2005) | 2 lines
+
+Update some docs.
+
+------------------------------------------------------------------------
+r126 | nenolod | 2005-03-28 23:35:48 -0600 (Mon, 28 Mar 2005) | 2 lines
+
+Howto.
+
+------------------------------------------------------------------------
+r125 | nenolod | 2005-03-28 23:35:20 -0600 (Mon, 28 Mar 2005) | 2 lines
+
+More working? 
+
+------------------------------------------------------------------------
+r124 | nenolod | 2005-03-28 23:34:49 -0600 (Mon, 28 Mar 2005) | 2 lines
+
+Fix $Id: ChangeLog 307 2005-04-30 01:29:01Z nenolod $ tag.
+
+------------------------------------------------------------------------
+r123 | nenolod | 2005-03-28 23:34:17 -0600 (Mon, 28 Mar 2005) | 2 lines
+
+Add initial subversion documentation.
+
+------------------------------------------------------------------------
+r122 | nenolod | 2005-03-28 23:03:51 -0600 (Mon, 28 Mar 2005) | 2 lines
+
+Get ready for an RC in a few days.
+
+------------------------------------------------------------------------
+r121 | nenolod | 2005-03-28 17:57:08 -0600 (Mon, 28 Mar 2005) | 2 lines
+
+More module linking stuff.
+
+------------------------------------------------------------------------
+r120 | nenolod | 2005-03-28 17:36:55 -0600 (Mon, 28 Mar 2005) | 2 lines
+
+Fix some issues here, more craq++
+
+------------------------------------------------------------------------
+r119 | nenolod | 2005-03-28 17:22:01 -0600 (Mon, 28 Mar 2005) | 2 lines
+
+Super happy fun time. Beginnings of a safe get_module_symbol().
+
+------------------------------------------------------------------------
+r118 | nenolod | 2005-03-28 16:44:40 -0600 (Mon, 28 Mar 2005) | 2 lines
+
+Fix some craq++ in umodes.c.
+
+------------------------------------------------------------------------
+r117 | nenolod | 2005-03-28 09:31:53 -0600 (Mon, 28 Mar 2005) | 2 lines
+
+More craq++.
+
+------------------------------------------------------------------------
+r116 | nenolod | 2005-03-28 09:27:37 -0600 (Mon, 28 Mar 2005) | 2 lines
+
+craq++
+
+------------------------------------------------------------------------
+r115 | nenolod | 2005-03-28 09:03:05 -0600 (Mon, 28 Mar 2005) | 2 lines
+
+New experimental umode system.
+
+------------------------------------------------------------------------
+r114 | nenolod | 2005-03-28 01:16:10 -0600 (Mon, 28 Mar 2005) | 2 lines
+
+Update the TODO
+
+------------------------------------------------------------------------
+r113 | nenolod | 2005-03-16 19:36:38 -0600 (Wed, 16 Mar 2005) | 3 lines
+
+This commit was generated by cvs2svn to compensate for changes in r112,
+which included commits to RCS files with non-trunk default branches.
+
+------------------------------------------------------------------------
+r111 | nenolod | 2005-03-16 19:36:38 -0600 (Wed, 16 Mar 2005) | 3 lines
+
+This commit was generated by cvs2svn to compensate for changes in r110,
+which included commits to RCS files with non-trunk default branches.
+
+------------------------------------------------------------------------
+r109 | nenolod | 2005-03-16 19:36:38 -0600 (Wed, 16 Mar 2005) | 2 lines
+
+Update patchlevel in anticapation of a beta8 release.
+
+------------------------------------------------------------------------
+r108 | kib | 2005-03-13 21:57:29 -0600 (Sun, 13 Mar 2005) | 3 lines
+
+This commit was generated by cvs2svn to compensate for changes in r107,
+which included commits to RCS files with non-trunk default branches.
+
+------------------------------------------------------------------------
+r106 | kib | 2005-03-13 21:57:29 -0600 (Sun, 13 Mar 2005) | 3 lines
+
+This commit was generated by cvs2svn to compensate for changes in r105,
+which included commits to RCS files with non-trunk default branches.
+
+------------------------------------------------------------------------
+r104 | kib | 2005-03-13 21:57:28 -0600 (Sun, 13 Mar 2005) | 2 lines
+
+changed misleading question about disabling chanowner mode
+
+------------------------------------------------------------------------
+r103 | kib | 2005-03-13 20:57:57 -0600 (Sun, 13 Mar 2005) | 3 lines
+
+This commit was generated by cvs2svn to compensate for changes in r102,
+which included commits to RCS files with non-trunk default branches.
+
+------------------------------------------------------------------------
+r101 | kib | 2005-03-13 20:57:57 -0600 (Sun, 13 Mar 2005) | 3 lines
+
+This commit was generated by cvs2svn to compensate for changes in r100,
+which included commits to RCS files with non-trunk default branches.
+
+------------------------------------------------------------------------
+r99 | kib | 2005-03-13 20:57:57 -0600 (Sun, 13 Mar 2005) | 2 lines
+
+will not overwrite exiting keys now
+
+------------------------------------------------------------------------
+r98 | kib | 2005-03-13 18:43:53 -0600 (Sun, 13 Mar 2005) | 3 lines
+
+This commit was generated by cvs2svn to compensate for changes in r97,
+which included commits to RCS files with non-trunk default branches.
+
+------------------------------------------------------------------------
+r96 | kib | 2005-03-13 18:43:53 -0600 (Sun, 13 Mar 2005) | 3 lines
+
+This commit was generated by cvs2svn to compensate for changes in r95,
+which included commits to RCS files with non-trunk default branches.
+
+------------------------------------------------------------------------
+r94 | kib | 2005-03-13 18:43:53 -0600 (Sun, 13 Mar 2005) | 2 lines
+
+FIX: public key generation
+
+------------------------------------------------------------------------
+r93 | nenolod | 2005-03-12 22:39:15 -0600 (Sat, 12 Mar 2005) | 3 lines
+
+This commit was generated by cvs2svn to compensate for changes in r92,
+which included commits to RCS files with non-trunk default branches.
+
+------------------------------------------------------------------------
+r91 | nenolod | 2005-03-12 22:39:15 -0600 (Sat, 12 Mar 2005) | 3 lines
+
+This commit was generated by cvs2svn to compensate for changes in r90,
+which included commits to RCS files with non-trunk default branches.
+
+------------------------------------------------------------------------
+r89 | nenolod | 2005-03-12 22:39:15 -0600 (Sat, 12 Mar 2005) | 2 lines
+
+Fix a cosmetic issue in patricia.c
+
+------------------------------------------------------------------------
+r88 | nenolod | 2005-03-09 22:54:03 -0600 (Wed, 09 Mar 2005) | 3 lines
+
+This commit was generated by cvs2svn to compensate for changes in r87,
+which included commits to RCS files with non-trunk default branches.
+
+------------------------------------------------------------------------
+r86 | nenolod | 2005-03-09 22:54:03 -0600 (Wed, 09 Mar 2005) | 3 lines
+
+This commit was generated by cvs2svn to compensate for changes in r85,
+which included commits to RCS files with non-trunk default branches.
+
+------------------------------------------------------------------------
+r84 | nenolod | 2005-03-09 22:54:03 -0600 (Wed, 09 Mar 2005) | 2 lines
+
+Fix the event loop CPU lock issue.
+
+------------------------------------------------------------------------
+r83 | nenolod | 2005-03-09 11:06:19 -0600 (Wed, 09 Mar 2005) | 3 lines
+
+This commit was generated by cvs2svn to compensate for changes in r82,
+which included commits to RCS files with non-trunk default branches.
+
+------------------------------------------------------------------------
+r81 | nenolod | 2005-03-09 11:06:19 -0600 (Wed, 09 Mar 2005) | 3 lines
+
+This commit was generated by cvs2svn to compensate for changes in r80,
+which included commits to RCS files with non-trunk default branches.
+
+------------------------------------------------------------------------
+r79 | nenolod | 2005-03-09 11:06:19 -0600 (Wed, 09 Mar 2005) | 2 lines
+
+Fix a warning here.
+
+------------------------------------------------------------------------
+r78 | nenolod | 2005-03-09 11:04:25 -0600 (Wed, 09 Mar 2005) | 3 lines
+
+This commit was generated by cvs2svn to compensate for changes in r77,
+which included commits to RCS files with non-trunk default branches.
+
+------------------------------------------------------------------------
+r76 | nenolod | 2005-03-09 11:04:25 -0600 (Wed, 09 Mar 2005) | 3 lines
+
+This commit was generated by cvs2svn to compensate for changes in r75,
+which included commits to RCS files with non-trunk default branches.
+
+------------------------------------------------------------------------
+r74 | nenolod | 2005-03-09 11:04:24 -0600 (Wed, 09 Mar 2005) | 2 lines
+
+Oh silly me, I forgot to increase the local_len and friends after strlcat
+
+------------------------------------------------------------------------
+r73 | nenolod | 2005-03-09 10:17:09 -0600 (Wed, 09 Mar 2005) | 3 lines
+
+This commit was generated by cvs2svn to compensate for changes in r72,
+which included commits to RCS files with non-trunk default branches.
+
+------------------------------------------------------------------------
+r71 | nenolod | 2005-03-09 10:17:09 -0600 (Wed, 09 Mar 2005) | 3 lines
+
+This commit was generated by cvs2svn to compensate for changes in r70,
+which included commits to RCS files with non-trunk default branches.
+
+------------------------------------------------------------------------
+r69 | nenolod | 2005-03-09 10:17:09 -0600 (Wed, 09 Mar 2005) | 2 lines
+
+kline should shut up if it's remote...
+
+------------------------------------------------------------------------
+r68 | nenolod | 2005-03-09 10:06:40 -0600 (Wed, 09 Mar 2005) | 3 lines
+
+This commit was generated by cvs2svn to compensate for changes in r67,
+which included commits to RCS files with non-trunk default branches.
+
+------------------------------------------------------------------------
+r66 | nenolod | 2005-03-09 10:06:40 -0600 (Wed, 09 Mar 2005) | 3 lines
+
+This commit was generated by cvs2svn to compensate for changes in r65,
+which included commits to RCS files with non-trunk default branches.
+
+------------------------------------------------------------------------
+r64 | nenolod | 2005-03-09 10:06:40 -0600 (Wed, 09 Mar 2005) | 2 lines
+
+This commit fixes the ziplinks issue.
+
+------------------------------------------------------------------------
+r63 | nenolod | 2005-03-09 09:55:35 -0600 (Wed, 09 Mar 2005) | 3 lines
+
+This commit was generated by cvs2svn to compensate for changes in r62,
+which included commits to RCS files with non-trunk default branches.
+
+------------------------------------------------------------------------
+r61 | nenolod | 2005-03-09 09:55:35 -0600 (Wed, 09 Mar 2005) | 3 lines
+
+This commit was generated by cvs2svn to compensate for changes in r60,
+which included commits to RCS files with non-trunk default branches.
+
+------------------------------------------------------------------------
+r59 | nenolod | 2005-03-09 09:55:35 -0600 (Wed, 09 Mar 2005) | 6 lines
+
+This commit fixes the following bugs:
+- Duplicate Config Entries on cold start
+- Autoconnect is completely broken
+
+It also fixes a few compile warnings under TenDRA, meep meep!
+
+------------------------------------------------------------------------
+r58 | nenolod | 2005-03-09 09:19:34 -0600 (Wed, 09 Mar 2005) | 3 lines
+
+This commit was generated by cvs2svn to compensate for changes in r57,
+which included commits to RCS files with non-trunk default branches.
+
+------------------------------------------------------------------------
+r56 | nenolod | 2005-03-09 09:19:33 -0600 (Wed, 09 Mar 2005) | 2 lines
+
+Fix autoconnect failures.
+
+------------------------------------------------------------------------
+r55 | nenolod | 2005-03-09 09:19:33 -0600 (Wed, 09 Mar 2005) | 3 lines
+
+This commit was generated by cvs2svn to compensate for changes in r54,
+which included commits to RCS files with non-trunk default branches.
+
+------------------------------------------------------------------------
+r53 | nenolod | 2005-03-08 20:08:02 -0600 (Tue, 08 Mar 2005) | 3 lines
+
+This commit was generated by cvs2svn to compensate for changes in r52,
+which included commits to RCS files with non-trunk default branches.
+
+------------------------------------------------------------------------
+r51 | nenolod | 2005-03-08 20:08:02 -0600 (Tue, 08 Mar 2005) | 3 lines
+
+This commit was generated by cvs2svn to compensate for changes in r50,
+which included commits to RCS files with non-trunk default branches.
+
+------------------------------------------------------------------------
+r49 | nenolod | 2005-03-08 20:08:01 -0600 (Tue, 08 Mar 2005) | 2 lines
+
+strncat -> strlcat, oops.
+
+------------------------------------------------------------------------
+r48 | nenolod | 2005-03-08 20:04:35 -0600 (Tue, 08 Mar 2005) | 3 lines
+
+This commit was generated by cvs2svn to compensate for changes in r47,
+which included commits to RCS files with non-trunk default branches.
+
+------------------------------------------------------------------------
+r46 | nenolod | 2005-03-08 20:04:35 -0600 (Tue, 08 Mar 2005) | 3 lines
+
+This commit was generated by cvs2svn to compensate for changes in r45,
+which included commits to RCS files with non-trunk default branches.
+
+------------------------------------------------------------------------
+r44 | nenolod | 2005-03-08 20:04:35 -0600 (Tue, 08 Mar 2005) | 3 lines
+
+Buffer overflow fix. IRCd shouldn't crash when handling long messages
+under 64-bit, or gcc 3.4.
+
+------------------------------------------------------------------------
+r43 | nenolod | 2005-03-08 19:41:00 -0600 (Tue, 08 Mar 2005) | 3 lines
+
+This commit was generated by cvs2svn to compensate for changes in r42,
+which included commits to RCS files with non-trunk default branches.
+
+------------------------------------------------------------------------
+r41 | nenolod | 2005-03-08 19:41:00 -0600 (Tue, 08 Mar 2005) | 3 lines
+
+This commit was generated by cvs2svn to compensate for changes in r40,
+which included commits to RCS files with non-trunk default branches.
+
+------------------------------------------------------------------------
+r39 | nenolod | 2005-03-08 19:40:59 -0600 (Tue, 08 Mar 2005) | 2 lines
+
+Make sure events are executed on the literal clock, not the network time.
+
+------------------------------------------------------------------------
+r38 | nenolod | 2005-03-07 18:58:39 -0600 (Mon, 07 Mar 2005) | 3 lines
+
+This commit was generated by cvs2svn to compensate for changes in r37,
+which included commits to RCS files with non-trunk default branches.
+
+------------------------------------------------------------------------
+r36 | nenolod | 2005-03-07 18:58:39 -0600 (Mon, 07 Mar 2005) | 3 lines
+
+This commit was generated by cvs2svn to compensate for changes in r35,
+which included commits to RCS files with non-trunk default branches.
+
+------------------------------------------------------------------------
+r34 | nenolod | 2005-03-07 18:58:38 -0600 (Mon, 07 Mar 2005) | 2 lines
+
+Fix core issue under glibc based systems.
+
+------------------------------------------------------------------------
+r33 | nenolod | 2005-03-04 08:38:15 -0600 (Fri, 04 Mar 2005) | 3 lines
+
+This commit was generated by cvs2svn to compensate for changes in r32,
+which included commits to RCS files with non-trunk default branches.
+
+------------------------------------------------------------------------
+r31 | nenolod | 2005-03-04 08:38:15 -0600 (Fri, 04 Mar 2005) | 3 lines
+
+This commit was generated by cvs2svn to compensate for changes in r30,
+which included commits to RCS files with non-trunk default branches.
+
+------------------------------------------------------------------------
+r29 | nenolod | 2005-03-04 08:38:14 -0600 (Fri, 04 Mar 2005) | 2 lines
+
+Some updates to documentation mainly, implement numeric portion of properties extension.
+
+------------------------------------------------------------------------
+r28 | nenolod | 2005-03-02 08:54:44 -0600 (Wed, 02 Mar 2005) | 3 lines
+
+This commit was generated by cvs2svn to compensate for changes in r27,
+which included commits to RCS files with non-trunk default branches.
+
+------------------------------------------------------------------------
+r26 | nenolod | 2005-03-02 08:54:44 -0600 (Wed, 02 Mar 2005) | 3 lines
+
+This commit was generated by cvs2svn to compensate for changes in r25,
+which included commits to RCS files with non-trunk default branches.
+
+------------------------------------------------------------------------
+r24 | nenolod | 2005-03-02 08:54:44 -0600 (Wed, 02 Mar 2005) | 2 lines
+
+Update cloaking module.
+
+------------------------------------------------------------------------
+r23 | nenolod | 2005-03-01 22:43:50 -0600 (Tue, 01 Mar 2005) | 3 lines
+
+This commit was generated by cvs2svn to compensate for changes in r22,
+which included commits to RCS files with non-trunk default branches.
+
+------------------------------------------------------------------------
+r21 | nenolod | 2005-03-01 22:43:50 -0600 (Tue, 01 Mar 2005) | 3 lines
+
+This commit was generated by cvs2svn to compensate for changes in r20,
+which included commits to RCS files with non-trunk default branches.
+
+------------------------------------------------------------------------
+r19 | nenolod | 2005-03-01 22:43:50 -0600 (Tue, 01 Mar 2005) | 2 lines
+
+I hate it when that happens.
+
+------------------------------------------------------------------------
+r18 | nenolod | 2005-03-01 22:43:06 -0600 (Tue, 01 Mar 2005) | 3 lines
+
+This commit was generated by cvs2svn to compensate for changes in r17,
+which included commits to RCS files with non-trunk default branches.
+
+------------------------------------------------------------------------
+r16 | nenolod | 2005-03-01 22:43:06 -0600 (Tue, 01 Mar 2005) | 3 lines
+
+This commit was generated by cvs2svn to compensate for changes in r15,
+which included commits to RCS files with non-trunk default branches.
+
+------------------------------------------------------------------------
+r14 | nenolod | 2005-03-01 22:40:42 -0600 (Tue, 01 Mar 2005) | 3 lines
+
+This commit was generated by cvs2svn to compensate for changes in r13,
+which included commits to RCS files with non-trunk default branches.
+
+------------------------------------------------------------------------
+r12 | nenolod | 2005-03-01 22:40:42 -0600 (Tue, 01 Mar 2005) | 3 lines
+
+This commit was generated by cvs2svn to compensate for changes in r11,
+which included commits to RCS files with non-trunk default branches.
+
+------------------------------------------------------------------------
+r10 | nenolod | 2005-03-01 22:40:41 -0600 (Tue, 01 Mar 2005) | 2 lines
+
+configure -> 4.0
+
+------------------------------------------------------------------------
+r9 | nenolod | 2005-03-01 22:38:35 -0600 (Tue, 01 Mar 2005) | 3 lines
+
+This commit was generated by cvs2svn to compensate for changes in r8,
+which included commits to RCS files with non-trunk default branches.
+
+------------------------------------------------------------------------
+r7 | nenolod | 2005-03-01 22:38:35 -0600 (Tue, 01 Mar 2005) | 3 lines
+
+This commit was generated by cvs2svn to compensate for changes in r6,
+which included commits to RCS files with non-trunk default branches.
+
+------------------------------------------------------------------------
+r2 | nenolod | 2005-03-01 22:37:53 -0600 (Tue, 01 Mar 2005) | 2 lines
+
+Initial revision
+
+------------------------------------------------------------------------
+r1 | (no author) | 2005-03-01 22:37:53 -0600 (Tue, 01 Mar 2005) | 1 line
+
+New repository initialized by cvs2svn.
+------------------------------------------------------------------------

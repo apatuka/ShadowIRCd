@@ -1,0 +1,403 @@
+/* This code is in the public domain.
+ * $Nightmare: nightmare/src/main/parser.y,v 1.2.2.1.2.1 2002/07/02 03:42:10 ejb Exp $
+ * $Id: parser.y 195 2005-04-12 05:21:21Z nenolod $
+ */
+
+%{
+#include <sys/types.h>
+#include <sys/stat.h>
+
+#include <netinet/in.h>
+
+#include <string.h>
+#include <stdlib.h>
+#include <stdarg.h>
+#include <stdio.h>
+#define WE_ARE_MEMORY_C
+#include "stdinc.h"
+#include "common.h"
+#include "memory.h"
+#include "setup.h"
+#include "newconf.h"
+
+/* alloca() is bad for portability. --nenolod */
+#define YYSTACK_USE_ALLOCA 0
+#define YY_NO_UNPUT
+
+int yyparse();
+int yyerror(const char *);
+int yylex();
+
+static time_t conf_find_time(char*);
+
+static struct {
+	const char *	name;
+	const char *	plural;
+	time_t 	val;
+} times[] = {
+	{"second",     "seconds",    1},
+	{"minute",     "minutes",    60},
+	{"hour",       "hours",      60 * 60},
+	{"day",        "days",       60 * 60 * 24},
+	{"week",       "weeks",      60 * 60 * 24 * 7},
+	{"fortnight",  "fortnights", 60 * 60 * 24 * 14},
+	{"month",      "months",     60 * 60 * 24 * 7 * 4},
+	{"year",       "years",      60 * 60 * 24 * 365},
+	/* ok-- we now do sizes here too. they aren't times, but 
+	   it's close enough */
+	{"byte",	"bytes",	1},
+	{"kb",		NULL,		1024},
+	{"kbyte",	"kbytes",	1024},
+	{"kilobyte",	"kilobytes",	1024},
+	{"mb",		NULL,		1024 * 1024},
+	{"mbyte",	"mbytes",	1024 * 1024},
+	{"megabyte",	"megabytes",	1024 * 1024},
+	{NULL},
+};
+
+time_t conf_find_time(char *name)
+{
+  int i;
+
+  for (i = 0; times[i].name; i++)
+    {
+      if (strcasecmp(times[i].name, name) == 0 ||
+	  (times[i].plural && strcasecmp(times[i].plural, name) == 0))
+	return times[i].val;
+    }
+
+  return 0;
+}
+
+static struct
+{
+	const char *word;
+	int yesno;
+} yesno[] = {
+	{"yes",		1},
+	{"no",		0},
+	{"true",	1},
+	{"false",	0},
+	{"on",		1},
+	{"off",		0},
+	{NULL,		0}
+};
+
+static int	conf_get_yesno_value(char *str)
+{
+	int i;
+
+	for (i = 0; yesno[i].word; i++)
+	{
+		if (strcasecmp(str, yesno[i].word) == 0)
+		{
+			return yesno[i].yesno;
+		}
+	}
+
+	return -1;
+}
+
+static void	free_cur_list(conf_parm_t* list)
+{
+	switch (list->type & CF_MTYPE)
+	{
+		case CF_STRING:
+		case CF_QSTRING:
+			MyFree(list->v.string);
+			break;
+		case CF_LIST:
+			free_cur_list(list->v.list);
+			break;
+		default: break;
+	}
+
+	if (list->next)
+		free_cur_list(list->next);
+}
+
+		
+conf_parm_t *	cur_list = NULL;
+
+static void	add_cur_list_cpt(conf_parm_t *new)
+{
+	if (cur_list == NULL)
+	{
+		cur_list = MyMalloc(sizeof(conf_parm_t));
+		cur_list->type |= CF_FLIST;
+		cur_list->v.list = new;
+	}
+	else
+	{
+		new->next = cur_list->v.list;
+		cur_list->v.list = new;
+	}
+}
+
+static void	add_cur_list(int type, char *str, int number)
+{
+	conf_parm_t *new;
+
+	new = MyMalloc(sizeof(conf_parm_t));
+	new->next = NULL;
+	new->type = type;
+
+	switch(type)
+	{
+	case CF_INT:
+	case CF_TIME:
+	case CF_YESNO:
+		new->v.number = number;
+		break;
+	case CF_STRING:
+	case CF_QSTRING:
+		DupString(new->v.string, str);
+		break;
+	}
+
+	add_cur_list_cpt(new);
+}
+
+int xmlEntry = 0;
+
+%}
+
+%union {
+	int 		number;
+	char 		string[IRCD_BUFSIZE + 1];
+	conf_parm_t *	conf_parm;
+}
+
+%token LOADMODULE TWODOTS XMLEND XMLBEGIN
+
+%token <string> QSTRING STRING
+%token <number> NUMBER
+
+%type <string> qstring string
+%type <number> number timespec 
+%type <conf_parm> oneitem single itemlist
+
+%start conf
+
+%%
+
+conf: 
+	| conf conf_item 
+	| error
+	;
+
+conf_item: block
+	 | parent
+	 | xmlblock
+	 | xmlentity
+         ;
+
+parent: string
+	 {
+	   conf_start_block($1, NULL);
+	 }
+	'.' block_items2 ';'
+	 {
+	   if (conf_cur_block)
+		conf_end_block(conf_cur_block);
+	 }
+	 ;
+
+xmlblock: XMLBEGIN string '>'
+	   {
+	      conf_start_block($2, NULL);
+	      xmlEntry = 1;
+	   }
+	  xmlblock_items XMLEND string '>'
+	   {
+	      if (conf_cur_block)
+		conf_end_block(conf_cur_block);
+              xmlEntry = 0;
+	   }
+	   ;
+
+xmlentity: XMLBEGIN string
+	 {
+	   conf_start_block($2, NULL);
+	   xmlEntry = 1;
+	 }
+	xmlentity_items '>'
+	   {
+	      if (conf_cur_block)
+		conf_end_block(conf_cur_block);
+	      xmlEntry = 0;
+	   }
+	   ;
+	 
+
+block: string 
+         { 
+           conf_start_block($1, NULL);
+         }
+       '{' block_items '}' ';' 
+         {
+	   if (conf_cur_block)
+           	conf_end_block(conf_cur_block);
+         }
+     | string qstring 
+         { 
+           conf_start_block($1, $2);
+         }
+       '{' block_items '}' ';'
+         {
+	   if (conf_cur_block)
+           	conf_end_block(conf_cur_block);
+         }
+     ;
+
+block_items: block_items block_item 
+           | block_item 
+           ;
+
+block_items2: block_items2 block_item2
+	    | block_item2
+	    ;
+
+xmlblock_items: xmlblock_items xmlblock_item
+		| xmlblock_item
+		;
+
+xmlentity_items: xmlentity_items block_item2
+		| block_item2
+		;
+
+block_item:	string '=' itemlist ';'
+		{
+			conf_call_set(conf_cur_block, $1, cur_list, CF_LIST);
+			free_cur_list(cur_list);
+			cur_list = NULL;
+		}
+		| string ':' itemlist ';'
+		{
+			conf_call_set(conf_cur_block, $1, cur_list, CF_LIST);
+			free_cur_list(cur_list);
+			cur_list = NULL;
+		}
+		;
+
+/* The same as above, but for blah.sid = blah */
+block_item2:	string '=' itemlist
+		{
+			conf_call_set(conf_cur_block, $1, cur_list, CF_LIST);
+			free_cur_list(cur_list);
+			cur_list = NULL;
+		}
+		| string ':' itemlist
+		{
+			conf_call_set(conf_cur_block, $1, cur_list, CF_LIST);
+			free_cur_list(cur_list);
+			cur_list = NULL;
+		}
+		;
+
+xmlblock_item:	XMLBEGIN string '>' itemlist XMLEND string '>'
+		{
+			conf_call_set(conf_cur_block, $2, cur_list, CF_LIST);
+			free_cur_list(cur_list);
+			cur_list = NULL;
+		}
+		;
+
+itemlist: itemlist ',' single
+	| single
+	;
+
+single: oneitem
+	{
+		add_cur_list_cpt($1);
+	}
+	| oneitem TWODOTS oneitem
+	{
+		/* "1 .. 5" meaning 1,2,3,4,5 - only valid for integers */
+		if (($1->type & CF_MTYPE) != CF_INT ||
+		    ($3->type & CF_MTYPE) != CF_INT)
+		{
+			conf_report_error("Both arguments in '..' notation must be integers.");
+			break;
+		}
+		else
+		{
+			int i;
+
+			for (i = $1->v.number; i <= $3->v.number; i++)
+			{
+				add_cur_list(CF_INT, 0, i);
+			}
+		}
+	}
+	;
+
+oneitem: qstring
+            {
+		$$ = MyMalloc(sizeof(conf_parm_t));
+		$$->type = CF_QSTRING;
+		DupString($$->v.string, $1);
+	    }
+          | timespec
+            {
+		$$ = MyMalloc(sizeof(conf_parm_t));
+		$$->type = CF_TIME;
+		$$->v.number = $1;
+	    }
+          | number
+            {
+		$$ = MyMalloc(sizeof(conf_parm_t));
+		$$->type = CF_INT;
+		$$->v.number = $1;
+	    }
+          | string
+            {
+		/* a 'string' could also be a yes/no value .. 
+		   so pass it as that, if so */
+		int val = conf_get_yesno_value($1);
+
+		$$ = MyMalloc(sizeof(conf_parm_t));
+
+		if (val != -1)
+		{
+			$$->type = CF_YESNO;
+			$$->v.number = val;
+		}
+		else
+		{
+			$$->type = CF_STRING;
+			DupString($$->v.string, $1);
+		}
+            }
+          ;
+
+qstring: QSTRING
+	 { 
+		strcpy($$, $1);
+	 }
+	 ;
+
+string: STRING { strcpy($$, $1); } ;
+number: NUMBER { $$ = $1; } ;
+
+timespec:	number string
+         	{
+			time_t t;
+
+			if ((t = conf_find_time($2)) == 0)
+			{
+				conf_report_error("Unrecognised time type/size '%s'", $2);
+				t = 1;
+			}
+	    
+			$$ = $1 * t;
+		}
+		| timespec timespec
+		{
+			$$ = $1 + $2;
+		}
+		| timespec number
+		{
+			$$ = $1 + $2;
+		}
+		;

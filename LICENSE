@@ -1,0 +1,49 @@
+# $Id: LICENSE 191 2005-04-11 19:35:42Z nenolod $
+
+	The Shadow Public License, version 1.0
+
+The Shadow Public License has been written in order to solve some 
+licensing issues with ShadowIRCd.
+
+Definitions:
+	* "You" refers to yourself, the administrator of the IRCd,
+	  and the obligations set out upon you by utilizing this
+	  license.
+	* "The Product" refers to ShadowIRCd itself.
+	* "Copyright Holder" refers to the ShadowIRCd project's
+	  steering committee, which consists of:
+
+	  nenolod <nenolod -at- nenolod.net>
+	  anifinder <anifinder -at- creativeirc.net>
+	  Eko <eko -at- shadowircd.net>
+
+1. The copyright holder allows you a right to modify the source,
+   fork the source of the product, provided that this license,
+   or at the author's option a later version is included in
+   the source.
+
+2. The copyright holder reserves the right to modify the
+   licensing terms at a later date. You reserve the right
+   to accept the new terms or use the terms you are currently
+   agreeing to.
+
+3. You are obligated to report any security errors to the
+   ShadowIRCd coding team so that they may be fixed for
+   the community in it's entirety.
+
+4. Certain modules, which are marked as "Unethical", will
+   terminate your right to support provided by paragraph
+   5 in this license until you terminate the use of them.
+
+5. The copyright holder will provide limited technical
+   support for admins which use the IRCd, provided they
+   are in compliance of the non-unethical modules clause,
+   disclosed in paragraph 4.
+
+6. Neither the ShadowIRCd coders or the copyright holder
+   are responsible for any damage to your system. THE
+   PRODUCT IS PROVIDED "AS IS" WITH NO WARRANTY, AND NO
+   PROTECTIONS WILL BE PROVIDED TO ANY ENTITY FOR ANY
+   DAMAGES CAUSED BY THE PRODUCT.
+
+This license is effective as of December 1, 2004.

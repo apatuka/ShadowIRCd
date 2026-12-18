@@ -1,0 +1,29 @@
+This will guide a new developer through the use of our Subversion 
+repository.
+
+1. Checking the repository out from the SVN root:
+
+You will need subversion installed, 1.1 or later in order to do this, 
+and ssh.
+
+$ svn co svn+ssh://cvs.shadowircd.net/svnroot/shadowircd/trunk shadowircd
+
+This command will check out a copy of the repository to work with.
+You will see a prompt like this (twice on initial checkout):
+nenolod@cvs.shadowircd.net's password:
+
+At this prompt, enter in the repository password that has been assigned 
+to you. If you do not know what this is, this is the same as your 
+password on athena. (They are the same machine.)
+
+2. Committing changes into the repository.
+
+To commit a change, just type svn commit and hit enter, from the root of 
+your source tree, and follow the instructions. If you get an error, make 
+sure you have the EDITOR environment variable set to something that 
+exists. (/usr/bin/nano, for example.)
+
+---
+
+More documentation is available at http://svnbook.red-bean.com/. Be sure 
+to check that out as well.

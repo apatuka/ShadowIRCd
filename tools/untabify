@@ -1,0 +1,9 @@
+#!/usr/bin/perl
+#
+# untabify - convert tabs to spaces
+#
+# $Id: untabify 191 2005-04-11 19:35:42Z nenolod $
+use Text::Tabs;
+$tabstop = 8;
+while (<>) { print expand($_) }
+

@@ -1,0 +1,151 @@
+ShadowIRCd INSTALL Document
+
+$Id: INSTALL 191 2005-04-11 19:35:42Z nenolod $
+
+Copyright (c) 2005 ShadowIRCd group
+
+Build Instructions
+------------------------------------------------------------------------------
+
+   +-------------------------------------------------------------------+
+   | NOTE: If you intend on using SSL on Linux, use epoll, not         |
+   | rtsigio. SSL will not work correctly on rtsigio. You have been    |
+   | warned.                                                           |
+   +-------------------------------------------------------------------+
+
+   1.  Run the configure script. It will create include/setup.h and the
+       Makefiles to match your system. In shadowircd, the paths are now 
+       handled with the --prefix option to configure.
+
+       The best way to do this is to run config.pl, our configure script
+       frontend. It will ask you questions and generate the correct 
+       configure parameters for you.
+
+       ./config.pl
+
+       Alternatively, you can do it manually. Instructions for this follow
+       below:
+
+       ./configure
+
+       --> $HOME/ircd is the default if no prefix is specified. <--
+
+       The script will determine whichever of the following is best for 
+       your system, but you may (unsupported) force their usage with 
+       undefined results:
+
+          * --enable-kqueue - Use the superior kqueue(2) system call as
+            opposed to the default poll(2). This is currently only available
+            on FreeBSD 4.1 or higher.
+
+          * --enable-devpoll - Enable the superior /dev/poll support on
+            Solaris. Linux /dev/poll is broken and will not work with this
+            option.
+
+	  * --enable-epoll - Enable the superior epoll system. This is
+            basically kqueue for linux. [EXPERMENTAL]
+
+          * --enable-rtsigio - Enable the superior Linux RealTime Signal I/O
+            system. This is currently only available on 2.4 Linux kernel
+            versions or later. THIS BREAKS SSL SUPPORT!
+
+	  * --enable-poll - Use POSIX poll(2).
+
+	  * --enable-select - Use POSIX select(2).
+
+          * --enable-clobber - Don't preserve the old binaries on make install
+
+	  Incidentally, the order of listing above is the order of auto-
+	  detection in configure. So if you do have kqueue but wish to
+	  enable select(2) instead (bad idea), you must use --enable-select.
+
+          * --enable-openssl - Enable the openssl dependent crypto functions.
+            This will allow CHALLENGE to work and encrypted links. On systems
+            where the configure script can automatically detect OpenSSL, this
+            option is not necessary. If configure cannot find OpenSSL, you
+            must specify a path with this option.
+            (--enable-openssl=/path/to/openssl)
+
+            This also enables SSL client support, if properly configured.
+
+       These are optional or have default values that may be overridden:
+   
+          * --disable-shared-modules - Disable module support. This option is
+            more secure, but reduces a lot of the flexibility in Hybrid 7.
+            This may need to be used on some systems without a working
+            dlopen/dlsym.
+
+          * --enable-assert - Enable use of numerous debugging checks. This
+            should not be used on any production servers for maximum speed
+	    so as to prevent cores from things that shouldn't normally happen.
+
+          * --enable-small-net - Tunes the server for smaller networks by
+            reducing the startup memory footprint. This should really only be
+            used for *small* networks, as this tends to be a performance hit
+            on larger networks.
+
+	  * --enable-syslog=kill/squit/connect/users/oper, separated by
+	    spaces, in quotes - Enables syslog logging, with events you specify
+	    (none is okay too, and logs the most essential messages only.)
+
+	  * --enable-syslog-facility=FACILITY - Check with your sysadmin to see
+	    what this should be; by default it is LOG_LOCAL4. If you get it wrong
+	    initially, no problem; just edit the value in include/setup.h.
+
+          * --with-nicklen,
+	    --with-topiclen - Respectively, sets the maximum NICK length and
+	    maximum TOPIC length. Note that this must be consistent across your
+	    entire network. Defaults are 20 and 450, respectively.
+
+	  * --with-maxconn - Sets the maximum number of connections the ircd
+	    can support. Note that this also twiddles the HARD_FDLIMIT.
+	    If HARD_FDLIMIT ends up being larger that FD_SETSIZE when using
+	    select() for your I/O loop, s_bsd_select.c will refuse to compile
+	    (and tell you to use poll instead). Take this error's advice and
+	    use --enable-poll or something a bit more efficient. You'll be
+	    happier at the end of the day for it.
+
+   2.  make should build ircd.
+
+   3.  make install will install the server, modules(1), and tools in the
+       path with the prefix specified when configure was run.
+
+       (1) Unless the server was compiled without module support.
+
+   4.  If you wish to enable the user log, oper log, and failed oper log,
+       issue these commands at the shell prompt (in the prefix directory)
+
+ $ touch logs/userlog
+ $ touch logs/operlog
+ $ touch logs/foperlog
+
+         Note: If you use different names in ircd.conf, you must 'touch' the
+         specific names.
+
+   5.  If you are upgrading from an earlier version of ShadowIRCd, the 
+       config file has changed drastically. You should redo your config.
+
+       An old config may or may not work. You will have to discover that
+       on your own.
+
+       Once this is done, move your new config to prefix/etc/ircd.conf and
+       EDIT IT! There are still things that need changing in the config,
+       including the fact that classes MUST be above auth/connect blocks!
+
+Assistance
+------------------------------------------------------------------------------
+
+If you need support, you can acquire it on IRC -- irc.shadowircd.net,
+#shadowircd. You will also want to check the release information, as
+errata [and patches] will be posted there, for any reported issues. If
+you find a bug and have fixed it, please send a diff to a developer on
+IRC.
+
+If Shadow crashes on you, PLEASE contact the development team ASAP with
+the backtrace output. Shadow should recover (automatically restart) when
+it crashes, dumping a globaled backtrace behind. We can't fix crashes
+if no one tells us about them!
+
+There is now a mailing list for general discussion concerning Shadow. To
+subscribe, send an email to listmanager@lists.berlios.de, with a single
+line in the body containing "subscribe shadowircd-users".

@@ -1,0 +1,13 @@
+# $Id: TODO 255 2005-04-23 04:15:37Z nenolod $
+
+a = anifinder          \
+k = kib                 > the unstoppable shadowircd devel group.
+n = nenolod            /
+
+x = completed
+
+4.0:
+[x] authentication framework
+    (see modules/other/auth-dns.c and modules/other/auth-identd.c for
+     examples.)
+

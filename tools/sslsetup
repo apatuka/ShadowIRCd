@@ -1,0 +1,44 @@
+#!/bin/sh
+DPATH="/home/nenolod/ircd/etc"
+CERT_DAYS=365
+AUTO_CONFIG="0"
+REBUILD_CRT="1"
+c=""
+
+mkdir -p $DPATH
+
+	echo " ";
+	echo "*** Building a new SSL certificate for your server.";
+		FOO=""
+		runonce=""
+		while [ -z "$FOO" ] ; do
+		    FOO="$CERT_DAYS"
+		    echo " "
+		    echo "How many days will your certificate last ?"
+		    echo " "
+		    echo -n "[$FOO] -> $c"
+		    if [ -z "$AUTO_CONFIG" -o -n "$runonce" -o -z "$SERVICES_NAME" ] ; then
+			read cc
+			runonce=Yes
+		    else
+			cc=""
+		    fi
+		    if [ -z "$cc" ] ; then
+			cc=$FOO
+		    fi
+		    case "$cc" in
+		        *)
+		            CERT_DAYS="$cc"
+		    esac
+		done
+
+		openssl req -new -x509 -days $CERT_DAYS -nodes \
+			-config tools/ircdssl.cnf -out "$DPATH/cert.pem" \
+			-keyout "$DPATH/rsa.key" $RNDF
+		openssl x509 -subject -dates -fingerprint -noout \
+			-in "$DPATH/cert.pem"
+
+
+	echo " "
+	echo "*** SSL configuration complete."
+	echo " "

@@ -1,0 +1,34 @@
+# $Id: Makefile.in 286 2005-04-26 14:44:20Z nenolod $
+#
+RM            = @RM@
+MV            = @MV@
+INSTALL       = @INSTALL@
+INSTALL_DATA  = @INSTALL_DATA@
+prefix        = @prefix@
+messagedir    = @prefix@/messages
+
+CLOBBER=@CLOBBER@
+
+LANGFILES     = croatian.lang danish.lang dutch.lang fantasy.lang \
+		french.lang german.lang norwegian.lang polish.lang \
+		russian.lang spanish.lang swedish.lang
+
+all:
+
+install:
+	mkdir -p $(messagedir)
+	-@echo    "Installing language files to $(messagedir)...";          \
+
+	@for i in $(LANGFILES); do                                          \
+		if test -f $(messagedir)/$$i -a -z "$(CLOBBER)"; then         \
+			echo $(MV) $(messagedir)/$$i $(messagedir)/$$i.old; \
+			$(MV) $(messagedir)/$$i $(messagedir)/$$i.old;      \
+		fi;                                                         \
+		echo $(INSTALL_DATA) $$i $(messagedir);                     \
+		$(INSTALL_DATA) $$i $(messagedir);                          \
+	done
+
+distclean:
+	${RM} -f Makefile
+
+.PHONY: install distclean

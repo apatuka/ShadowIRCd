@@ -1,0 +1,54 @@
+Notes for those who don't bother reading docs:
+- Reading documentation is now a must, as the old documentation no 
+  longer applies.
+- The old 3.3 config format WILL NOT WORK. Please use the new 
+  example.conf provided.
+
+Also, if you are upgrading your current source tree, and you try to 
+build it without rerunning configure, things will break. It is 
+recommended that you build from a new tree for a 4.x release.
+
+In order to build and successfully run Shadow, you will need the 
+following:
+
+- A supported platform -- a list is available in README.PLATFORMS
+- A working dynamic linker, you can no longer compile statically.
+- A working lex, Solaris /usr/ccs/bin/lex appears to be broken, as 
+  does Microsoft Visual C++ 6.0's lex, however Microsoft Visual C++ 
+  .NET's lex appears to be ok.
+- A working yacc. FreeBSD's byacc is broken for any version of FreeBSD 
+  before 4.5-RELEASE. Microsoft Visual C++ 6's yacc utility will not 
+  validate the file, however, Microsoft Visual C++ .NET's utility will.
+
+If you want to use certain features of shadow, you will need the 
+following:
+
+- For SSL/challenge support, you will need a working OpenSSL library.
+  Shadow supports the kerberos set of libraries included with redhat.
+- For compressed server links, you will need a working version of zlib.
+
+THIS IS A BETA VERSION OF SHADOW. If it crashes on you, send a backtrace 
+to shadowircd-devel@lists.noderebellion.net. Keep the ircd binary and 
+source tree in order to assist developers in correcting the issue or 
+vulnerability.
+
+If you are wondering why config.h no longer exists, it's because most
+things that were once in config.h are now specified in the 'general'
+block of ircd.conf.  Look at lint.conf for more information about
+these options. Many more are now configure options (see ./configure 
+--help for details.). This is the same behaviour as is in ShadowIRCd 
+1.4.
+
+/etc/resolv.conf is at present required to exist for our resolver to start
+properly.
+
+If you run in to a problem you think may be specific to your platform,
+check README.PLATFORMS for some hints.
+
+Please read RELNOTES and doc/whats-new.txt for information about what is in
+this release
+
+Other files recommended for reading: BUGS, INSTALL
+
+--------------------------------------------------------------------------------
+$Id: README.FIRST 191 2005-04-11 19:35:42Z nenolod $

@@ -1,0 +1,66 @@
+#
+# Makefile.in for ircd/pcre
+#
+# $Id: Makefile.in 191 2005-04-11 19:35:42Z nenolod $
+#
+@SET_MAKE@
+
+CC		= @CC@
+INSTALL		= @INSTALL@
+INSTALL_BIN	= @INSTALL_PROGRAM@
+INSTALL_DATA	= @INSTALL_DATA@
+LEX		= @LEX@
+CFLAGS		= @IRC_CFLAGS@
+LDFLAGS   	= @LDFLAGS@
+MKDEP		= @MKDEP@
+STDOUT		= @STDOUT@
+MV		= @MV@
+RM		= @RM@
+SED		= @SED@
+YACC		= @YACC@
+AR		= @AR@
+RANLIB		= @RANLIB@
+
+prefix		= $(DESTDIR)@prefix@
+exec_prefix	= @exec_prefix@
+bindir		= @bindir@
+sysconfdir	= @sysconfdir@
+localstatedir	= @localstatedir@
+
+# must not have whitespace here
+CLOBBER=@CLOBBER@
+
+NETIO_SRC	= s_bsd_@SELECT_TYPE@.c
+INET_MISC	= @INET_MISC@
+
+# If you wish to change this, look in include/defaults.h also and change SPATH
+PROGS		= libpcre.a
+
+SSL_LIBS	= @SSL_LIBS@
+SSL_INCLUDES	= @SSL_INCLUDES@
+IRCDLIBS	= @MODULES_LIBS@ @LIBS@ $(SSL_LIBS)
+INCLUDES	= -I../include $(SSL_INCLUDES)
+CPPFLAGS	= ${INCLUDES} @CPPFLAGS@
+ 
+default:	all
+
+SRCS = maketables.c get.c study.c pcre.c pcreposix.c
+OBJS = ${SRCS:.c=.o}
+
+all: libpcre.a
+
+build: all
+
+libpcre.a: ${OBJS}
+	$(AR) csrv $@ ${OBJS}
+	
+.c.o:
+	${CC} ${CPPFLAGS} ${CFLAGS} -c $<
+
+clean:
+	${RM} -f *.o *.exe *~ libpcre.a
+
+distclean: clean
+	${RM} -f Makefile
+
+.PHONY: clean distclean install install-mkdirs build

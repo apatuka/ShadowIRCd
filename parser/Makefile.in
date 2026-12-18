@@ -1,0 +1,70 @@
+#
+# Makefile.in for ircd/parser
+#
+# $Id: Makefile.in 191 2005-04-11 19:35:42Z nenolod $
+#
+@SET_MAKE@
+
+CC		= @CC@
+INSTALL		= @INSTALL@
+INSTALL_BIN	= @INSTALL_PROGRAM@
+INSTALL_DATA	= @INSTALL_DATA@
+LEX		= @LEX@
+CFLAGS		= @IRC_CFLAGS@
+LDFLAGS   	= @LDFLAGS@
+MKDEP		= @MKDEP@
+STDOUT		= @STDOUT@
+MV		= @MV@
+RM		= @RM@
+SED		= @SED@
+YACC		= @YACC@
+AR		= @AR@
+RANLIB		= @RANLIB@
+
+prefix		= $(DESTDIR)@prefix@
+exec_prefix	= @exec_prefix@
+bindir		= @bindir@
+sysconfdir	= @sysconfdir@
+localstatedir	= @localstatedir@
+
+# must not have whitespace here
+CLOBBER=@CLOBBER@
+
+INCLUDES	= -I. -I../include
+CPPFLAGS	= ${INCLUDES} @CPPFLAGS@
+ 
+default:	all
+
+SRCS = lex.yy.c y.tab.c
+OBJS = ${SRCS:.c=.o}
+
+all: libparser.a
+
+build: all
+
+libparser.a: ${OBJS}
+	$(AR) csrv $@ ${OBJS}
+
+y.tab.o:	y.tab.c parser.y
+	${CC} ${CPPFLAGS} ${CFLAGS} -I. -c y.tab.c
+
+# Note GNU bison uses <file>.tab.c not y.tab.c
+y.tab.c:	parser.y
+	${YACC} -d parser.y
+
+lex.yy.o:	y.tab.c lex.yy.c lexer.l
+	${CC} ${CPPFLAGS} ${CFLAGS} -I. -c lex.yy.c
+
+lex.yy.c:	lexer.l
+	${LEX} lexer.l
+	
+.c.o:
+	${CC} ${CPPFLAGS} ${CFLAGS} -c $<
+
+clean:
+	${RM} -f *.o *.exe *~ libparser.a
+
+distclean: clean
+	${RM} -f Makefile
+
+.PHONY: clean distclean install install-mkdirs build
