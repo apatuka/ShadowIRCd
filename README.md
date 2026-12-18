@@ -1,31 +1,37 @@
 <p align="center">
-  <img src="assets/shadowircd.png" alt="Monograma sd de ShadowIRCd" width="128" height="128">
+  <img src="assets/shadowircd.png" alt="ShadowIRCd sd monogram" width="128" height="128">
 </p>
 
-<h1 align="center">ShadowIRCd 4.0-1 para Windows y Linux</h1>
+<h1 align="center">ShadowIRCd 4.0-1 for Windows and Linux</h1>
 
 <p align="center">
-  <a href="https://github.com/apatuka/ShadowIRCd/actions/workflows/ci.yml"><img src="https://github.com/apatuka/ShadowIRCd/actions/workflows/ci.yml/badge.svg" alt="Compilación y pruebas"></a>
+  <strong>English</strong> · <a href="README.es.md">Español</a>
 </p>
 
-Port comunitario del servidor IRC **ShadowIRCd 4.0-1**, publicado en 2005. El proyecto recupera el código original en C para Linux y Windows x64. Permite elegir entre IRC sin cifrado y TLS obligatorio para clientes y usa Argon2id para las credenciales de operador.
+<p align="center">
+  <a href="https://github.com/apatuka/ShadowIRCd/actions/workflows/ci.yml"><img src="https://github.com/apatuka/ShadowIRCd/actions/workflows/ci.yml/badge.svg" alt="Build and test"></a>
+</p>
 
-[Compilar en Linux](#compilar-en-linux) · [Compilar en Windows](#compilar-en-windows-con-mingw-w64) · [Configurar TLS](#tls-obligatorio) · [Seguridad](SECURITY.md) · [Origen y licencias](#origen-y-licencias)
+This community port brings the original C code of **ShadowIRCd 4.0-1**, an IRC server released in 2005, to Linux and 64-bit Windows. You can run the server in plain IRC mode or require TLS for all client connections. The server uses Argon2id to hash operator passwords.
 
-## Primeros pasos
+[Build on Linux](#build-on-linux) · [Build on Windows](#build-on-windows-with-mingw-w64) · [Configure TLS](#require-tls) · [Security (Spanish)](SECURITY.md) · [Origins and licenses](#origins-and-licenses)
 
-1. Cloná el repositorio con `git clone https://github.com/apatuka/ShadowIRCd.git` y entrá en `ShadowIRCd`.
-2. Compilá e instalá con CMake siguiendo las instrucciones de tu sistema. Las guías de Autotools pertenecen a la versión histórica.
-3. Desde la carpeta instalada, iniciá `Iniciar.cmd` en Windows o `./bin/ircd -foreground` en Linux.
-4. Conectá tu cliente IRC a `127.0.0.1` por el puerto `6667`. Revisá las [recomendaciones de seguridad](SECURITY.md) antes de permitir conexiones externas.
+## Quick start
 
-El port CMake usa IPv4, PCRE2 de 8 bits, OpenSSL 3 y libsodium. Enlaza los módulos estándar en el ejecutable. La copia histórica de PCRE 5.5 queda fuera de la compilación. La plantilla [etc/local.conf](etc/local.conf) escucha en **127.0.0.1:6667** y no define operadores. CMake conserva la configuración de cada instalación al reinstalar.
+1. Run `git clone https://github.com/apatuka/ShadowIRCd.git` and change into the `ShadowIRCd` directory.
+2. Follow the CMake build and installation instructions for your platform. The Autotools guides describe the original release.
+3. From the installation directory, run `Iniciar.cmd` on Windows or `./bin/ircd -foreground` on Linux.
+4. Connect your IRC client to `127.0.0.1` on port `6667`. Read the [security guidelines (in Spanish)](SECURITY.md) before allowing remote connections.
 
-## Elegir el modo de conexión
+The [default configuration](etc/local.conf) listens only on **127.0.0.1:6667** and defines no operators. CMake preserves your existing configuration when you reinstall.
 
-Editá **solo el bloque `listen`** de `etc/ircd.conf` en el directorio de la instalación. En Windows la ruta habitual es `dist/windows-x64/etc/ircd.conf`. Dejá el bloque `operator` intacto. Cambiar el modo de conexión requiere reiniciar el proceso.
+The CMake build uses IPv4, the 8-bit PCRE2 library, OpenSSL 3 and libsodium. It links the standard modules into the executable and excludes the historical copy of PCRE 5.5.
 
-### IRC sin cifrado
+## Choose a connection mode
+
+Edit **only the `listen` block** in your installation’s `etc/ircd.conf`. On Windows, the usual path is `dist/windows-x64/etc/ircd.conf`. Leave any `operator` blocks intact. Restart the server to switch modes.
+
+### Plain IRC
 
 ```conf
 listen {
@@ -34,9 +40,9 @@ listen {
 };
 ```
 
-Los mensajes y la contraseña de `OPER` viajan en claro. Usá este modo en la interfaz local.
+Messages and the `OPER` password travel in cleartext. Keep this mode on the loopback interface.
 
-### TLS obligatorio
+### Require TLS
 
 ```conf
 listen {
@@ -47,40 +53,48 @@ listen {
 };
 ```
 
-- El cliente inicia TLS directamente al conectar. Se admiten TLS 1.2 y 1.3. El nombre histórico `sslport` se conserva por compatibilidad.
-- Colocá la cadena de certificados PEM en `etc/server.crt` y la clave privada PEM correspondiente, sin frase de paso, en `etc/server.key`. Esas son las rutas predeterminadas relativas a la instalación. Protegé la clave con permisos de archivo y dejala fuera del control de versiones.
-- Usá un certificado vigente, emitido para el nombre o IP de conexión y de confianza para el cliente. El servidor comprueba que puede cargar el par de archivos. El cliente verifica la identidad. Los certificados de las pruebas son efímeros.
-- Todos los puertos deben usar el mismo modo. Si hay varios bloques con `sslport`, comparten un solo par de archivos. Especificá las rutas una sola vez. El arranque falla si se mezclan `port` y `sslport`, si faltan los archivos necesarios o si la clave no coincide.
-- `REHASH` permite recargar certificados del mismo modo. Si la recarga del transporte se rechaza, los puertos anteriores siguen activos. Para pasar de IRC a TLS, validá la configuración, reiniciá y comprobá el puerto activo. La protección cubre conexiones entrantes de clientes. Este port no implementa TLS para enlaces salientes entre servidores ni STARTTLS.
+- Clients start the TLS handshake as soon as they connect. The server supports TLS 1.2 and 1.3 and keeps the historical `sslport` setting for compatibility.
+- Place the PEM certificate chain in `etc/server.crt` and its matching PEM private key, without a passphrase, in `etc/server.key`. These default paths are relative to the installation directory. Restrict access to the key and keep it out of version control.
+- Use a valid certificate that the client trusts and that covers the hostname or IP address the client connects to. The server checks that it can load the certificate and key. The client verifies the server’s identity. The tests generate temporary certificates.
+- All ports must use the same mode. If you have multiple `listen` blocks with `sslport`, they share one certificate and key. Specify the paths only once. The server refuses to start if you mix `port` and `sslport`, omit required files or provide a mismatched key.
+- Use `REHASH` to reload certificates without switching modes. If the server rejects the new listener settings, the existing ports remain active. To switch from plain IRC to TLS, validate the configuration, restart the server and check the listening port.
 
-### Validar y arrancar
+TLS applies to incoming client connections. This port does not support STARTTLS or TLS for outgoing server links.
 
-Desde la raíz de la instalación en Windows, podés validar el archivo incluso con el proceso en marcha.
+### Validate the configuration and start the server
+
+On Windows, run this command from the installation directory to check the configuration, even while the server is running.
 
 ```powershell
 .\bin\ircd.exe -conftest -pidfile etc/ircd-check.pid
 ```
 
-Con el servidor detenido, ejecutá `Iniciar.cmd` o `.\bin\ircd.exe -foreground`. En Linux, usá `./bin/ircd -conftest -pidfile etc/ircd-check.pid` y después `./bin/ircd -foreground` con una cuenta sin privilegios. El proceso rechaza ejecutarse como root. La validación no reserva el puerto. Comprobá también el arranque y el registro `logs/ircd.log`.
+Once the server is stopped, start it with `Iniciar.cmd` or `.\bin\ircd.exe -foreground`.
 
-## Operadores
+On Linux, run `./bin/ircd -conftest -pidfile etc/ircd-check.pid` and then `./bin/ircd -foreground` as an unprivileged user. The server refuses to run as root.
 
-`operator` requiere `encrypted = yes;` y un hash Argon2id de libsodium. Al actualizar otra instalación, generá un hash por cada contraseña antes de arrancar. Las entradas antiguas con texto claro o MD5-crypt se rechazan. Para generar el hash sin mostrar la clave, ejecutá este código con Python desde la instalación.
+The configuration check does not reserve the port. Confirm that the server starts and check `logs/ircd.log`.
+
+## Operators
+
+Each `operator` block requires `encrypted = yes;` and a libsodium Argon2id hash. If you are upgrading an existing installation, generate a new hash for each operator password before starting the server. The server rejects plaintext and MD5-crypt entries.
+
+To generate a hash without displaying the password, run this Python snippet from the installation directory.
 
 ```python
 import getpass, os, subprocess
 helper = "bin/operhash.exe" if os.name == "nt" else "./bin/operhash"
-secret = getpass.getpass("Contraseña del operador ")
+secret = getpass.getpass("Operator password ")
 print(subprocess.check_output([helper], input=secret + "\n", text=True).strip())
 ```
 
-Copiá el resultado completo en `password` entre comillas. Conservá la máscara del operador limitada a las direcciones de administración. `flags = all;` concede todos los permisos de IRC reconocidos por esta versión. El comando `MKPASSWD` queda reservado a operadores y solo devuelve el hash. Para evitar enviar secretos por IRC, preferí el generador local.
+Copy the entire output into the `password` field, enclosed in double quotes. Restrict the operator mask to the addresses you use for administration. The setting `flags = all;` grants every IRC operator privilege this version recognizes. Only operators can use `MKPASSWD`, which returns just the hash. Prefer the local helper to avoid sending passwords over IRC.
 
-Limitá la escritura en `bin` y `etc` a las cuentas de mantenimiento y del sistema. En Linux, usá permisos privados para la configuración y la clave. En Windows, revisá también los permisos heredados de los directorios superiores. Consultá la [guía de seguridad](SECURITY.md) para conocer las limitaciones del port.
+Limit write access to `bin` and `etc` to system and maintenance accounts. On Linux, restrict access to the configuration and private key. On Windows, also check permissions inherited from parent directories. See the [security guide (in Spanish)](SECURITY.md) for known limitations.
 
-## Compilar en Linux
+## Build on Linux
 
-En Debian 12 instalá `build-essential cmake ninja-build libcrypt-dev libpcre2-dev libssl-dev libsodium-dev openssl python3`. Desde la raíz del código, con un usuario normal, ejecutá lo siguiente.
+On Debian 12, install `build-essential cmake ninja-build libcrypt-dev libpcre2-dev libssl-dev libsodium-dev openssl python3`. From the repository root, run the following commands as a regular user.
 
 ```sh
 cmake -S . -B build-linux -G Ninja -DCMAKE_BUILD_TYPE=Release
@@ -89,9 +103,9 @@ ctest --test-dir build-linux --output-on-failure
 cmake --install build-linux --prefix "$PWD/dist/linux-x64"
 ```
 
-## Compilar en Windows con MinGW-w64
+## Build on Windows with MinGW-w64
 
-En la consola UCRT64 de MSYS2 instalá las dependencias y compilá en un directorio nuevo. Detené el proceso antes de reemplazar el ejecutable en uso.
+In the MSYS2 UCRT64 shell, install the dependencies and build in a fresh directory. Stop any running instance before replacing its executable.
 
 ```sh
 pacman -S --needed mingw-w64-ucrt-x86_64-{gcc,cmake,ninja,pcre2,openssl,libsodium,python}
@@ -101,31 +115,31 @@ ctest --test-dir build-win --output-on-failure
 cmake --install build-win --prefix dist/windows-x64
 ```
 
-El ejecutable `ircd.exe` incluye el [icono de ShadowIRCd](assets/shadowircd.ico) en diez tamaños de 16 a 256 píxeles. Para cambiarlo, reemplazá [el PNG cuadrado](assets/shadowircd.png), ejecutá `.\tools\New-ShadowIcon.ps1` desde PowerShell en Windows y recompilá. La compilación normal y la cruzada usan el archivo ICO incluido en el repositorio.
+The Windows executable `ircd.exe` includes the [ShadowIRCd icon](assets/shadowircd.ico) in ten sizes from 16 to 256 pixels. To change it, replace the [square PNG](assets/shadowircd.png), run `.\tools\New-ShadowIcon.ps1` in PowerShell on Windows and rebuild. Native and cross-compiled builds use the ICO file in the repository.
 
-## Compilación cruzada con Docker
+## Cross-compile with Docker
 
-El entorno probado usa Debian 12, GCC y MinGW-w64. [cmake/build-mingw-deps.sh](cmake/build-mingw-deps.sh) descarga y comprueba por SHA-256 las fuentes de OpenSSL, PCRE2 y libsodium para Windows. Para usar el almacén de confianza de Windows en la descarga, ejecutá primero `.\cmake\Cache-Dependencies.ps1` en PowerShell. Docker reutilizará los archivos de `cmake/deps`.
+The tested environment uses Debian 12, GCC and MinGW-w64. [cmake/build-mingw-deps.sh](cmake/build-mingw-deps.sh) downloads the OpenSSL, PCRE2 and libsodium sources for the Windows build and verifies their SHA-256 checksums. To use the Windows certificate store for downloads, first run `.\cmake\Cache-Dependencies.ps1` in PowerShell. Docker will reuse the files in `cmake/deps`.
 
 ```sh
 docker build -f cmake/Dockerfile -t shadowircd-build:secure .
 ```
 
-[cmake/build-both.sh](cmake/build-both.sh) compila las dos plataformas y ejecuta las pruebas nativas de Linux dentro de la imagen. Espera el código montado en `/src` para lectura y una carpeta de salida escribible en `/out`. Usá un usuario sin privilegios. Para compilar solo Windows dentro de esa imagen, usá `-DCMAKE_TOOLCHAIN_FILE=cmake/mingw64.cmake` con CMake.
+[cmake/build-both.sh](cmake/build-both.sh) builds for both platforms and runs the native Linux tests inside the container. Mount the source tree read-only at `/src` and a writable output directory at `/out`. Run the script as an unprivileged user. To build only for Windows inside the container, pass `-DCMAKE_TOOLCHAIN_FILE=cmake/mingw64.cmake` to CMake.
 
-## Pruebas
+## Tests
 
-CTest registra `irc-local` con Python 3.8 o posterior y `irc-security` si también encuentra la herramienta `openssl`. Para probar los ejecutables de Windows en el propio Windows, ejecutá desde el código fuente con Python y OpenSSL disponibles.
+CTest registers `irc-local` when it finds Python 3.8 or later. It also registers `irc-security` when the `openssl` command is available. To test the Windows executables on Windows, run these commands from the repository root with Python and OpenSSL installed.
 
 ```powershell
 python tests/smoke.py dist/windows-x64/bin/ircd.exe
 python tests/security.py dist/windows-x64/bin/ircd.exe
 ```
 
-El segundo script admite la ruta de `openssl.exe` como argumento adicional. Cada prueba crea una instalación temporal en un puerto local libre. Se comprueban el registro, la mensajería entre dos clientes, la política TLS, la autenticación, una consulta con PCRE2 y la recarga de configuración.
+The second script accepts the path to `openssl.exe` as an optional argument. Each test creates a temporary installation on an available local port. The tests cover client registration, messaging between two clients, TLS enforcement, authentication, a PCRE2 query and configuration reloads.
 
-## Origen y licencias
+## Origins and licenses
 
-El [primer commit](https://github.com/apatuka/ShadowIRCd/commit/7cabd40ac10a9101319257ff205e2796449130e5) reproduce los archivos de la [distribución original de ShadowIRCd 4.0-1](https://sourceforge.net/projects/shadowircd.berlios/files/) del 30 de abril de 2005. El SHA-256 de `shadowircd-4.0-1.tar.gz` es `9f8d9f4bdf05cd1d00056e9c2ebc82815462edbad201d551b826aeea479da945`. Los commits posteriores contienen las adaptaciones para este port.
+The [first commit](https://github.com/apatuka/ShadowIRCd/commit/7cabd40ac10a9101319257ff205e2796449130e5) reproduces the files from the [original ShadowIRCd 4.0-1 release](https://sourceforge.net/projects/shadowircd.berlios/files/) dated April 30, 2005. The SHA-256 checksum of `shadowircd-4.0-1.tar.gz` is `9f8d9f4bdf05cd1d00056e9c2ebc82815462edbad201d551b826aeea479da945`. Subsequent commits contain the changes made for this port.
 
-Se conservan los [créditos del equipo original](Shadow-team), la [Shadow Public License 1.0](LICENSE) y los avisos de licencia de cada archivo. Se incluye el [texto de la GNU GPL versión 2](LICENSES/GPL-2.0.txt) para los componentes que la mencionan. Las dependencias conservan sus propias licencias.
+The repository preserves the [original team credits](Shadow-team), the [Shadow Public License 1.0](LICENSE) and the license notices in individual files. It includes the [GNU GPL version 2](LICENSES/GPL-2.0.txt) for components that reference it. Dependencies retain their own licenses.

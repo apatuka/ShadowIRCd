@@ -9,7 +9,7 @@ Usá el [formulario privado de seguridad de GitHub](https://github.com/apatuka/S
 ## Antes de desplegar
 
 - Compilá con CMake. El árbol conserva fuentes y guías antiguas, incluida la copia histórica de PCRE 5.5. El port usa PCRE2, OpenSSL 3 y libsodium.
-- La [plantilla](etc/local.conf) acepta conexiones locales sin cifrar y no define operadores. En este modo, mensajes y contraseñas viajan en claro. Para conexiones externas usá [TLS obligatorio](README.md#tls-obligatorio) y verificá el certificado desde el cliente.
+- La [plantilla](etc/local.conf) acepta conexiones locales sin cifrar y no define operadores. En este modo, mensajes y contraseñas viajan en claro. Para conexiones externas usá [TLS obligatorio](README.es.md#tls-obligatorio) y verificá el certificado desde el cliente.
 - Ejecutá el proceso con una cuenta sin privilegios administrativos. Restringí los permisos de los binarios, archivos de configuración, registros y claves privadas. Revisá los permisos de nuevo después de copiar una instalación.
 - Para operadores, usá el generador local `operhash`, una máscara de administración limitada y los permisos necesarios para cada función.
 - En el port para Windows las dependencias de la compilación cruzada son estáticas. Revisá las versiones y los hashes en [el script de compilación](cmake/build-mingw-deps.sh) al actualizarlas y recompilá.
