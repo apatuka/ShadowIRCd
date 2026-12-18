@@ -6,6 +6,7 @@
  */
 
 #include "stdinc.h"
+#include "anope.h"
 #include "handlers.h"
 #include "client.h"
 #include "client_silence.h"
@@ -175,6 +176,9 @@ m_message(int p_or_n, const char *command, struct Client *client_p,
 	/* Finish the flood grace period... */
 	if(MyClient(source_p) && !IsFloodDone(source_p) && irccmp(source_p->name, parv[1]) != 0)
 		flood_endgrace(source_p);
+
+	if (MyClient(source_p) && anope_message(source_p, parv[1], parv[2], p_or_n == NOTICE))
+		return;
 
 	if(build_target_list(p_or_n, command, client_p, source_p, parv[1], parv[2]) < 0)
 	{

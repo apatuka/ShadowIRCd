@@ -14,7 +14,7 @@
 
 This community port brings the original C code of **ShadowIRCd 4.0-1**, an IRC server released in 2005, to Linux and 64-bit Windows. You can run the server in plain IRC mode or require TLS for all client connections. The server uses Argon2id to hash operator passwords.
 
-[Build on Linux](#build-on-linux) · [Build on Windows](#build-on-windows-with-mingw-w64) · [Configure TLS](#require-tls) · [Security (Spanish)](SECURITY.md) · [Origins and licenses](#origins-and-licenses)
+[Build on Linux](#build-on-linux) · [Build on Windows](#build-on-windows-with-mingw-w64) · [Configure TLS](#require-tls) · [IRC services](#irc-services-with-anope) · [Security (Spanish)](SECURITY.md) · [Origins and licenses](#origins-and-licenses)
 
 ## Quick start
 
@@ -74,6 +74,14 @@ Once the server is stopped, start it with `Iniciar.cmd` or `.\bin\ircd.exe -fore
 On Linux, run `./bin/ircd -conftest -pidfile etc/ircd-check.pid` and then `./bin/ircd -foreground` as an unprivileged user. The server refuses to run as root.
 
 The configuration check does not reserve the port. Confirm that the server starts and check `logs/ircd.log`.
+
+## IRC services with Anope
+
+The optional [Anope 2.0.21](https://github.com/anope/anope/releases/tag/2.0.21) profile adds **NickServ**, **ChanServ** and **BotServ**. Anope runs as a second process on the same host and connects to the existing IRC port. ShadowIRCd can still run independently without the link.
+
+[Installation and configuration guide](services/README.md) · [Anope template](services/services.conf.in)
+
+Use `/msg NickServ HELP`, `/msg ChanServ HELP` or `/msg BotServ HELP`. The server also accepts `/NS`, `/CS` and `/BS`. New accounts have 60 seconds to identify before NickServ changes their nickname to a guest name. Adjust this policy in `anope/conf/nickserv.conf`.
 
 ## Operators
 

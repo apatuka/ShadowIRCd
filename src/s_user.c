@@ -24,6 +24,7 @@
  */
 
 #include "stdinc.h"
+#include "anope.h"
 #include "tools.h"
 #include "s_user.h"
 #include "channel.h"
@@ -580,7 +581,9 @@ introduce_client(struct Client *client_p, struct Client *source_p)
 
 	if(!ServerInfo.hub && uplink && client_p != uplink)
 	{
-		if(uplink->protocol > PROTO_MIN && HasID(source_p))
+		if(uplink->localClient->anope)
+			sendnick_TS(uplink, source_p);
+		else if(uplink->protocol > PROTO_MIN && HasID(source_p))
 			sendto_one(uplink, ":%s UID %s %d %lu +%s %s %s %s %s %s :%s",
 				   source_p->user->server->id,
 				   source_p->name, source_p->hopcount + 1,
@@ -612,7 +615,9 @@ introduce_client(struct Client *client_p, struct Client *source_p)
 			if(server == client_p)
 				continue;
 
-			if(server->protocol > PROTO_MIN && HasID(source_p))
+			if(server->localClient->anope)
+				sendnick_TS(server, source_p);
+			else if(server->protocol > PROTO_MIN && HasID(source_p))
 				sendto_one(server, ":%s UID %s %d %lu +%s %s %s %s %s %s :%s",
 					   source_p->user->server->id,
 					   source_p->name, source_p->hopcount + 1,
@@ -640,7 +645,7 @@ introduce_client(struct Client *client_p, struct Client *source_p)
 	 * password in source_p->localClient->passwd. Uses SIDENTIFY so that it is silent.
 	 * Should work with anope and shadowservices.
 	 */
-	if(MyClient(source_p) && source_p->localClient->passwd)
+	if(MyClient(source_p) && source_p->localClient->passwd && !anope_enabled())
 	{
 		if((nickservClient = find_client("NickServ")) != NULL)
 		{

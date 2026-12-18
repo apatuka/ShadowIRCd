@@ -23,6 +23,7 @@
  */
 
 #include "stdinc.h"
+#include "anope.h"
 #include "handlers.h"
 #include "client.h"
 #include "hash.h"
@@ -75,6 +76,23 @@ struct Message nick_msgtab = {
 	{mr_nick, m_nick, ms_nick, m_nick, m_ignore}
 };
 
+/* Anope's charybdis module sends realhost and account before gecos. */
+static void
+ms_euid(struct Client *link, struct Client *source, int parc, char **parv)
+{
+	if (!link->localClient->anope || source != link || parc != 12 ||
+	    strlen(parv[8]) != 9 || strncmp(parv[8], link->id, 3))
+		return;
+	parv[9] = "*";
+	parv[10] = parv[11];
+	ms_uid(link, source, 11, parv);
+}
+
+static struct Message euid_msgtab = {
+	"EUID", 0, 0, 12, 0, MFLG_SLOW, 0,
+	{m_ignore, m_ignore, ms_euid, m_ignore, m_ignore}
+};
+
 struct Message uid_msgtab = {
 	"UID", 0, 0, 10, 0, MFLG_SLOW, 0,
 	{m_ignore, m_ignore, ms_uid, m_ignore, m_ignore}
@@ -86,6 +104,7 @@ _modinit(void)
 {
 	mod_add_cmd(&nick_msgtab);
 	mod_add_cmd(&uid_msgtab);
+	mod_add_cmd(&euid_msgtab);
 }
 
 void
@@ -93,6 +112,7 @@ _moddeinit(void)
 {
 	mod_del_cmd(&nick_msgtab);
 	mod_del_cmd(&uid_msgtab);
+	mod_del_cmd(&euid_msgtab);
 }
 
 const char *_version = "$Revision: 191 $";
@@ -126,7 +146,7 @@ mr_nick(struct Client *client_p, struct Client *source_p, int parc, char *parv[]
 	strlcpy(nick, parv[1], sizeof(nick));
 
 	/* check the nickname is ok */
-	if(!clean_nick_name(nick))
+	if(!clean_nick_name(nick) || anope_reserved(nick))
 	{
 		sendto_one(source_p, form_str(ERR_ERRONEUSNICKNAME),
 			   me.name, EmptyString(parv[0]) ? "*" : parv[0], parv[1]);
@@ -187,7 +207,7 @@ m_nick(struct Client *client_p, struct Client *source_p, int parc, char *parv[])
 	strlcpy(nick, parv[1], sizeof(nick));
 
 	/* check the nickname is ok */
-	if(!clean_nick_name(nick))
+	if(!clean_nick_name(nick) || anope_reserved(nick))
 	{
 		sendto_one(source_p, form_str(ERR_ERRONEUSNICKNAME), me.name, parv[0], nick);
 		return;
@@ -461,7 +481,10 @@ ms_uid(struct Client *client_p, struct Client *source_p, int parc, char *parv[])
 	   check_clean_host(client_p, nick, ID_HOSTNAME, source_p))
 		return;
 
-	ID_GECOS[REALLEN] = '\0';
+	if (parc < 10)
+		return;
+	if (strlen(parv[parc - 1]) > REALLEN)
+		parv[parc - 1][REALLEN] = '\0';
 
 	newts = atol(ID_TS);
 

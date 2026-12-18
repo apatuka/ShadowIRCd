@@ -211,6 +211,7 @@ struct Client
 
 struct LocalUser
 {
+  int anope; /* authenticated local services link */
   /* The following fields are allocated only for local clients
    * (directly connected to *this* server with a socket.
    */

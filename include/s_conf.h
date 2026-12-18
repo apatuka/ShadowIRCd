@@ -94,6 +94,7 @@ struct MatchItem
 
 struct AccessItem
 {
+  char anope_sid[4];  /* optional loopback Anope TS6 peer */
   dlink_node node;
   unsigned int     status;   /* If CONF_ILLEGAL, delete when no clients */
   unsigned int     flags;

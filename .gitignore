@@ -7,6 +7,11 @@
 /Revision-Kaspersky-*.txt
 /oper-local.txt
 /etc/ircd.conf
+/etc/anope.conf
+/anope/
+**/conf/services.conf
+*.db
+*.db.*
 /etc/ircd.motd
 /etc/ircd.omotd
 /etc/kline.conf

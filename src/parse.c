@@ -23,6 +23,7 @@
  */
 
 #include "stdinc.h"
+#include "anope.h"
 #include "parse.h"
 #include "client.h"
 #include "channel.h"
@@ -240,6 +241,9 @@ parse(struct Client *client_p, char *pbuffer, char *bufend)
 		char command_buf[IRCD_BUFSIZE];
 		if((s = strchr(ch, ' ')) != NULL)
 			*s++ = '\0';
+
+		if (MyClient(client_p) && anope_alias(client_p, ch, s))
+			return;
 
 		/* We should only look for aliases for local clients only! --nenolod */
 		if(MyClient(client_p))

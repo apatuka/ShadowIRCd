@@ -1,0 +1,77 @@
+/* Anope 2.0.21 for ShadowIRCd. Keep the generated file private. */
+define { name = "services.host"; value = "@HOST@"; }
+
+uplink
+{
+    host = "127.0.0.1"
+    ipv6 = no
+    ssl = @SSL@
+    port = @PORT@
+    password = "@SECRET@"
+}
+
+serverinfo
+{
+    name = "services.host"
+    description = "ShadowIRCd Services"
+    id = "@SID@"
+    pid = "data/services.pid"
+    motd = "conf/services.motd"
+}
+
+@SSL_MODULE@
+module { name = "charybdis"; use_server_side_mlock = no; }
+
+networkinfo
+{
+    networkname = "@NETWORK@"
+    nicklen = 20
+    userlen = 10
+    hostlen = 63
+    chanlen = 200
+    modelistsize = 100
+}
+
+options
+{
+    casemap = "ascii"
+    strictpasswords = yes
+    badpasslimit = 5
+    badpasstimeout = 1h
+    updatetimeout = 1m
+    expiretimeout = 30m
+    readtimeout = 5s
+    timeoutcheck = 1s
+    retrywait = 15s
+    hideprivilegedcommands = yes
+    hideregisteredcommands = yes
+    languages = "es_ES.UTF-8"
+}
+
+mail { usemail = no; }
+log
+{
+    target = "services.log"
+    logage = 7
+    servers = "*"
+    other = "*"
+    rawio = no
+    debug = no
+}
+
+module { name = "db_flatfile"; database = "anope.db"; keepbackups = 7; fork = no; }
+module { name = "enc_bcrypt"; rounds = 12; }
+module { name = "help"; }
+
+/* BotServ can assign this bot to registered channels. */
+service
+{
+    nick = "ShadowBot"
+    user = "shadow"
+    host = "services.host"
+    gecos = "ShadowIRCd channel bot"
+}
+
+include { type = "file"; name = "botserv.conf"; }
+include { type = "file"; name = "chanserv.conf"; }
+include { type = "file"; name = "nickserv.conf"; }

@@ -14,7 +14,7 @@
 
 Port comunitario del servidor IRC **ShadowIRCd 4.0-1**, publicado en 2005. El proyecto recupera el código original en C para Linux y Windows x64. Permite elegir entre IRC sin cifrado y TLS obligatorio para clientes y usa Argon2id para las credenciales de operador.
 
-[Compilar en Linux](#compilar-en-linux) · [Compilar en Windows](#compilar-en-windows-con-mingw-w64) · [Configurar TLS](#tls-obligatorio) · [Seguridad](SECURITY.md) · [Origen y licencias](#origen-y-licencias)
+[Compilar en Linux](#compilar-en-linux) · [Compilar en Windows](#compilar-en-windows-con-mingw-w64) · [Configurar TLS](#tls-obligatorio) · [Servicios IRC](#servicios-irc-con-anope) · [Seguridad](SECURITY.md) · [Origen y licencias](#origen-y-licencias)
 
 ## Primeros pasos
 
@@ -66,6 +66,14 @@ Desde la raíz de la instalación en Windows, podés validar el archivo incluso 
 ```
 
 Con el servidor detenido, ejecutá `Iniciar.cmd` o `.\bin\ircd.exe -foreground`. En Linux, usá `./bin/ircd -conftest -pidfile etc/ircd-check.pid` y después `./bin/ircd -foreground` con una cuenta sin privilegios. El proceso rechaza ejecutarse como root. La validación no reserva el puerto. Comprobá también el arranque y el registro `logs/ircd.log`.
+
+## Servicios IRC con Anope
+
+El perfil opcional de [Anope 2.0.21](https://github.com/anope/anope/releases/tag/2.0.21) incorpora **NickServ**, **ChanServ** y **BotServ**. Anope corre como segundo proceso en el mismo equipo y se enlaza por el puerto IRC existente. El servidor sigue funcionando por separado si no configurás el enlace.
+
+[Instalación y configuración en español](services/README.es.md) · [Plantilla de Anope](services/services.conf.in)
+
+Usá `/msg NickServ HELP`, `/msg ChanServ HELP` o `/msg BotServ HELP`. También están disponibles `/NS`, `/CS` y `/BS`. La configuración inicial permite 60 segundos para identificar un nick registrado y después lo cambia por uno de invitado. Podés ajustar esta política en `anope/conf/nickserv.conf`.
 
 ## Operadores
 

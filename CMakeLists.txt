@@ -39,7 +39,7 @@ add_executable(ircd
   src/s_auth.c src/s_bsd.c src/s_conf.c src/s_debug.c src/s_log.c src/s_misc.c
   src/s_serv.c src/s_stats.c src/s_user.c src/send.c src/simban.c
   src/sprintf_irc.c src/tools.c src/umodes.c src/whowas.c
-  src/irc_regex.c src/oper_hash.c src/tls.c
+  src/irc_regex.c src/oper_hash.c src/tls.c src/anope.c
   parser/lex.yy.c parser/y.tab.c
   "${generated}/version.c" "${generated}/modules.c")
 target_include_directories(ircd PRIVATE "${generated}" include parser)
@@ -110,6 +110,7 @@ install(TARGETS ircd operhash RUNTIME DESTINATION bin)
 install(FILES LICENSE DESTINATION .)
 if(WIN32)
   install(PROGRAMS cmake/Iniciar.cmd DESTINATION .)
+  install(FILES cmake/Start-ShadowServices.ps1 DESTINATION bin)
 endif()
 
 # Prepare a runnable build tree and initialize a new install once.
@@ -120,12 +121,24 @@ unset(runtime_root)
 install(SCRIPT "${generated}/runtime.cmake")
 
 include(CTest)
+set(SHADOW_ANOPE_ROOT "" CACHE PATH "Optional Anope 2.0.21 installation for integration tests")
 if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
   find_package(Python3 3.8 COMPONENTS Interpreter)
   if(Python3_Interpreter_FOUND)
     add_test(NAME irc-local COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke.py" "$<TARGET_FILE:ircd>")
     find_program(OPENSSL_CLI openssl)
+    if(SHADOW_ANOPE_ROOT)
+      add_test(NAME irc-anope COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/anope.py" "$<TARGET_FILE:ircd>" "${SHADOW_ANOPE_ROOT}")
+      set_tests_properties(irc-anope PROPERTIES TIMEOUT 120)
+      if(OPENSSL_CLI AND EXISTS "${SHADOW_ANOPE_ROOT}/lib/modules/m_ssl_openssl.so")
+        add_test(NAME irc-anope-tls COMMAND "${Python3_EXECUTABLE}"
+          "${CMAKE_CURRENT_SOURCE_DIR}/tests/anope.py" "$<TARGET_FILE:ircd>"
+          "${SHADOW_ANOPE_ROOT}" "${OPENSSL_CLI}")
+        set_tests_properties(irc-anope-tls PROPERTIES TIMEOUT 120)
+      endif()
+    endif()
     if(OPENSSL_CLI)
       add_test(NAME irc-security COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/security.py" "$<TARGET_FILE:ircd>" "${OPENSSL_CLI}")

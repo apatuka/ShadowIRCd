@@ -23,6 +23,7 @@
  */
 
 #include "stdinc.h"
+#include "anope.h"
 #include "tools.h"
 #include "handlers.h"		/* m_server prototype */
 #include "client.h"		/* client struct */
@@ -97,7 +98,7 @@ mr_server(struct Client *client_p, struct Client *source_p, int parc, char *parv
 	char *name;
 	struct Client *target_p;
 	int hop;
-	int protover;
+	int protover = 0;
 	int ziplink = 0;
 
 	if(parc < 4)
@@ -107,7 +108,14 @@ mr_server(struct Client *client_p, struct Client *source_p, int parc, char *parv
 		return;
 	}
 
-	if(parc == 6)
+	if (anope_handshake(client_p, parc, parv))
+	{
+		name = parv[1];
+		hop = 1;
+		protover = PROTO_CUR;
+		strlcpy(info, parv[parc - 1], sizeof(info));
+	}
+	else if(parc == 6)
 	{
 		strlcpy(info, parv[5], sizeof(info));
 		ziplink = 1;
@@ -116,7 +124,7 @@ mr_server(struct Client *client_p, struct Client *source_p, int parc, char *parv
 		name = parv[1];
 	}
 
-	if(parc == 5)
+	else if(parc == 5)
 	{
 		strlcpy(info, parv[4], sizeof(info));
 		ziplink = 0;
@@ -125,7 +133,7 @@ mr_server(struct Client *client_p, struct Client *source_p, int parc, char *parv
 		name = parv[1];
 	}
 
-	if(parc == 4)
+	else if(parc == 4)
 	{
 		strlcpy(info, parv[3], sizeof(info));
 		ziplink = 0;

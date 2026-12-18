@@ -50,11 +50,22 @@ jobs:
             mingw-w64-ucrt-x86_64-openssl
             mingw-w64-ucrt-x86_64-libsodium
             mingw-w64-ucrt-x86_64-python
+      - name: Prepare Anope integration tests
+        shell: pwsh
+        run: |
+          $url = 'https://github.com/anope/anope/releases/download/2.0.21/anope-2.0.21.exe'
+          Invoke-WebRequest -Uri $url -OutFile anope-setup.exe
+          if ((Get-FileHash anope-setup.exe -Algorithm SHA256).Hash -ne 'FB7BA1B456570AB67E2B849507C43E7BCCFCC90607BBDC343F91F3A3305B1AC4') {
+            throw 'Unexpected Anope release checksum.'
+          }
+          7z x -y -obuild-anope anope-setup.exe
+          if ($LASTEXITCODE -ne 0) { throw 'Could not extract Anope.' }
       - name: Build, test and install
         shell: msys2 {0}
         run: |
           set -eu
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DPython3_EXECUTABLE="$(cygpath -m /ucrt64/bin/python.exe)"
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DPython3_EXECUTABLE="$(cygpath -m /ucrt64/bin/python.exe)" -DSHADOW_ANOPE_ROOT="$(cygpath -m "$PWD/build-anope")"
+          ctest --test-dir build -N | grep -F irc-anope-tls
           cmake --build build --parallel
           ctest --test-dir build -N | grep -F irc-security
           ctest --test-dir build --output-on-failure --no-tests=error

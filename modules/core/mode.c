@@ -102,6 +102,11 @@ m_mode(struct Client *client_p, struct Client *source_p, int parc, char *parv[])
 	/* Now, try to find the channel in question */
 	if(!IsChanPrefix(parv[1][0]))
 	{
+		/* Anope already reports account changes via ENCAP SU (+e here).
+		 * Its additional user mode r means something else on ShadowIRCd. */
+		if (MyConnect(client_p) && client_p->localClient->anope && parc == 3 &&
+		    (!strcmp(parv[2], "+r") || !strcmp(parv[2], "-r")))
+			return;
 		/* if here, it has to be a non-channel name */
 		set_user_mode(client_p, source_p, parc, parv);
 		return;

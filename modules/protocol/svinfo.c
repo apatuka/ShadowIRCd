@@ -105,7 +105,7 @@ ms_svinfo(struct Client *client_p, struct Client *source_p, int parc, char *parv
 		theirtime, RealTime, deltat);
 
 	/* Protocol 3402 has TSSYNC, deal with it here. */
-	if (client_p->protocol > PROTO_NEW)
+	if (client_p->protocol > PROTO_NEW && !client_p->localClient->anope)
 	{
 		sendto_realops_flags(UMODE_ALL, L_ADMIN,
 				     "Link %s -> %s is now synced (secs: %d)",

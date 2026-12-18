@@ -23,6 +23,7 @@
  */
 
 #include "stdinc.h"
+#include "anope.h"
 #include "handlers.h"
 #include "client.h"
 #include "msg.h"
@@ -70,6 +71,12 @@ ms_encap(struct Client *client_p, struct Client *source_p, int parc, char *parv[
 	int paramcount, mpara = 0;
 	struct Message *mptr = NULL;
 	MessageHandler handler = 0;
+
+	if (client_p->localClient->anope)
+	{
+		anope_encap(client_p, source_p, parc, parv);
+		return;
+	}
 
 	for(i = 1; i < (unsigned int) parc - 1; i++)
 	{

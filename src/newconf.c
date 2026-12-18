@@ -1239,6 +1239,20 @@ conf_end_connect(struct TopConf *tc)
 		MyFree(yy_conf->name);
 		DupString(yy_conf->name, conf_cur_block_name);
 	}
+	if (yy_aconf->anope_sid[0] &&
+	    (!yy_conf->name || strpbrk(yy_conf->name, "*?") ||
+	     !yy_aconf->host || strcmp(yy_aconf->host, "127.0.0.1") ||
+	     !yy_aconf->passwd || strlen(yy_aconf->passwd) < 16 ||
+	     strlen(yy_aconf->passwd) > PASSWDLEN || IsConfEncrypted(yy_aconf) ||
+	     (yy_aconf->flags & (CONF_FLAGS_ALLOW_AUTO_CONN | CONF_FLAGS_COMPRESSED)) ||
+	     IsConfCryptLink(yy_aconf))) {
+		conf_report_error("Anope needs an inbound 127.0.0.1 link, an exact name and a 16-20 character password");
+		unhook_hub_leaf_confs();
+		delete_conf_item(yy_conf);
+		yy_conf = NULL;
+		yy_aconf = NULL;
+		return 0;
+	}
 #ifdef HAVE_LIBCRYPTO
 	if (yy_aconf->host &&
 	    ((yy_aconf->passwd && yy_aconf->spasswd) ||
@@ -1362,6 +1376,17 @@ conf_set_connect_flags(void *data)
 	conf_parm_t    *args = data;
 
 	set_modes_from_table(&yy_aconf->flags, "flag", connect_table, args);
+}
+
+static void
+conf_set_connect_anope_sid(void *data)
+{
+	const char *sid = data;
+	if (strlen(sid) != 3 || !IsDigit(sid[0]) || !isalnum((unsigned char)sid[1]) ||
+	    !isalnum((unsigned char)sid[2]))
+		conf_report_error("Invalid Anope SID (expected e.g. 00A)");
+	else
+		strlcpy(yy_aconf->anope_sid, sid, sizeof(yy_aconf->anope_sid));
 }
 
 static void
@@ -2641,6 +2666,7 @@ newconf_init()
 	add_conf_item("resv", "nick", CF_QSTRING, conf_set_resv_nick);
 
 	add_top_conf("connect", conf_begin_connect, conf_end_connect);
+	add_conf_item("connect", "anope_sid", CF_QSTRING, conf_set_connect_anope_sid);
 	add_conf_item("connect", "name", CF_QSTRING, conf_set_connect_name);
 	add_conf_item("connect", "host", CF_QSTRING, conf_set_connect_host);
 	add_conf_item("connect", "send_password", CF_QSTRING, conf_set_connect_send_password);

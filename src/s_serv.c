@@ -22,6 +22,7 @@
  */
 
 #include "stdinc.h"
+#include "anope.h"
 #ifdef HAVE_LIBCRYPTO
 #include <openssl/rsa.h>
 #include "rsa.h"
@@ -361,7 +362,10 @@ check_server(const char *name, struct Client *client_p, int cryptlink)
 		conf = ptr->data;
 		aconf = (struct AccessItem *)map_to_conf(conf);
 
-		if (!match(name, conf->name))
+		if (aconf->anope_sid[0]) {
+			if (!client_p->localClient->anope || !anope_peer_matches(client_p, conf, name))
+				continue;
+		} else if (client_p->localClient->anope || !match(name, conf->name))
 			continue;
 
 		error = -3;
@@ -589,6 +593,15 @@ sendnick_TS(struct Client *client_p, struct Client *target_p)
 	if (!IsPerson(target_p))
 		return;
 
+	if (client_p->localClient->anope) {
+		sendto_one(client_p, ":%s EUID %s %d %lu +%s %s %s %s %s %s * :%s",
+			   target_p->user->server->id, target_p->name, target_p->hopcount + 1,
+			   (unsigned long)target_p->tsinfo, umodes_as_string(&target_p->umodes),
+			   target_p->username, GET_CLIENT_HOST(target_p), target_p->ipaddr,
+			   target_p->id, target_p->host, target_p->info);
+		return;
+	}
+
 	/* XXX Both of these need to have a :me.name or :mySID!?!?! */
 	if (HasID(target_p) && client_p->protocol > PROTO_MIN)
 		sendto_one(client_p, ":%s UID %s %d %lu +%s %s %s %s %s %s :%s",
@@ -720,7 +733,11 @@ server_estab(struct Client *client_p)
 			else
 				sendto_one(client_p, "PASS %s TS 5", aconf->spasswd);
 		}
-		sendto_one(client_p, "SERVER %s 1 %d %s :%s",
+		if (client_p->localClient->anope) {
+			sendto_one(client_p, "CAPAB :QS EX IE ENCAP EUID RSFNC SERVICES");
+			sendto_one(client_p, "SERVER %s 1 :%s", me.name, me.info);
+		} else
+		    sendto_one(client_p, "SERVER %s 1 %d %s :%s",
 			   my_name_for_link(conf), PROTO_CUR,
 			   aconf->flags & CONF_FLAGS_COMPRESSED ? "ZIP" : "",
 			   (me.info[0]) ? (me.info) : "IRCers United");
