@@ -56,6 +56,8 @@ Al reconectarte usá `/msg NickServ IDENTIFY <contraseña-de-la-cuenta>`. Para c
 
 Para dar dos minutos de margen, cambiá a `kill = 120s` dentro del módulo `nickserv`. Para que cada usuario elija si quiere proteger su nick, quitá `killprotect` de `defaults`. Los valores predeterminados se aplican a registros nuevos. Los usuarios existentes pueden usar `/NS SET KILL ON`, `QUICK` u `OFF`. Si Anope se desconecta, los nombres de los tres servicios quedan reservados, pero la protección de nicks y la gestión de accesos quedan inactivas.
 
+Para habilitar las traducciones al español, activá las opciones `languages` y `defaultlanguage` de `services.conf`. En Linux instalá la configuración regional `es_ES.UTF-8`. Si el ejecutable de Windows no reconoce el idioma, iniciá el lanzador desde PowerShell con `$env:LANGUAGE = "es_ES"` en esa sesión. El módulo `ns_resetpass` y su comando se dejan comentados mientras el correo está desactivado.
+
 Guardá una copia de `anope/data/anope.db` y de la configuración tras una parada ordenada. El intervalo de guardado inicial es de un minuto. Este perfil cubre los tres servicios en un equipo. Otros protocolos, modos específicos de otros servidores, OperServ, SASL y redes con múltiples servidores quedan fuera del alcance probado.
 
 ## Pruebas

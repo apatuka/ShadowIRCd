@@ -153,6 +153,8 @@ def test(binary, package, work, openssl):
             client.expect(" 366 Testing #room ")
             client.send("CS REGISTER #room Test channel")
             client.expect("Channel #room registered")
+            client.send("BS BOTLIST")
+            client.expect("ShadowBot")
             client.send("BS ASSIGN #room ShadowBot")
             client.expect("has been assigned to #room")
             client.send("BS SAY #room integration-ok")

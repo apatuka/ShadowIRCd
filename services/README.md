@@ -56,6 +56,8 @@ On reconnect use `/msg NickServ IDENTIFY <account-password>`. For help try `/NS 
 
 To change the default grace period to two minutes, set `kill = 120s` in the existing `nickserv` module. To make protection opt-in, remove `killprotect` from its `defaults`. Defaults apply to new registrations. Existing accounts can change their preference with `/NS SET KILL ON`, `QUICK` or `OFF`. Anope controls protection while connected. With Anope offline the three service names stay reserved but nickname enforcement and channel access management are unavailable.
 
+To enable Spanish translations, uncomment `languages` and `defaultlanguage` in `services.conf`. On Linux install the `es_ES.UTF-8` locale. If the Windows binary does not recognize the language, run the launcher from a PowerShell session with `$env:LANGUAGE = "es_ES"` set. The `ns_resetpass` module and command are commented out while mail is disabled.
+
 Back up `anope/data/anope.db` with the configuration after an orderly shutdown. The default save interval is one minute. The adapter targets these three services on one host. Other IRCd protocols, arbitrary channel modes, OperServ, SASL and multi-server networks are outside this profile.
 
 ## Test

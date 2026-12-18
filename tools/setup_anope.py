@@ -36,6 +36,10 @@ def setup(ircd, anope, port=6667, tls=False, host="services.local.test",
             if "forceemail = yes" not in template:
                 raise ValueError("Expected the Anope 2.0.21 configuration examples")
             template = template.replace("forceemail = yes", "forceemail = no")
+            # Mail is off in the profile. Leave reset-by-email available as an opt-in.
+            template = re.sub(r'^(module \{ name = "ns_resetpass" \}|command \{ service = '
+                              r'"NickServ"; name = "RESETPASS";[^}]+\})$', r'#\1',
+                              template, flags=re.M)
             # The charybdis protocol does not support SVSJOIN.
             template = re.sub(r'module\s*\{\s*name = "ns_ajoin".*?\n\}\s*'
                               r'command \{ service = "NickServ"; name = "AJOIN";[^}]+\}',

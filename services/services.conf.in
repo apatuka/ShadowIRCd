@@ -45,7 +45,9 @@ options
     retrywait = 15s
     hideprivilegedcommands = yes
     hideregisteredcommands = yes
-    languages = "es_ES.UTF-8"
+    # Enable translations after installing the corresponding locales.
+    # languages = "es_ES.UTF-8"
+    # defaultlanguage = "es_ES.UTF-8"
 }
 
 mail { usemail = no; }
