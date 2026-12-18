@@ -1,5 +1,7 @@
 * text=auto eol=lf
 *.cmd text eol=crlf
+*.ico binary
+*.png binary
 *.sh text eol=lf
 *.SH text eol=lf
 configure text eol=lf

@@ -1,6 +1,12 @@
-# ShadowIRCd 4.0-1 para Windows y Linux
+<p align="center">
+  <img src="assets/shadowircd.png" alt="Monograma sd de ShadowIRCd" width="128" height="128">
+</p>
 
-[![Compilación y pruebas](https://github.com/apatuka/ShadowIRCd/actions/workflows/ci.yml/badge.svg)](https://github.com/apatuka/ShadowIRCd/actions/workflows/ci.yml)
+<h1 align="center">ShadowIRCd 4.0-1 para Windows y Linux</h1>
+
+<p align="center">
+  <a href="https://github.com/apatuka/ShadowIRCd/actions/workflows/ci.yml"><img src="https://github.com/apatuka/ShadowIRCd/actions/workflows/ci.yml/badge.svg" alt="Compilación y pruebas"></a>
+</p>
 
 Port comunitario del servidor IRC **ShadowIRCd 4.0-1**, publicado en 2005. El proyecto recupera el código original en C para Linux y Windows x64. Permite elegir entre IRC sin cifrado y TLS obligatorio para clientes y usa Argon2id para las credenciales de operador.
 
@@ -94,6 +100,8 @@ cmake --build build-win --parallel
 ctest --test-dir build-win --output-on-failure
 cmake --install build-win --prefix dist/windows-x64
 ```
+
+El ejecutable `ircd.exe` incluye el [icono de ShadowIRCd](assets/shadowircd.ico) en diez tamaños de 16 a 256 píxeles. Para cambiarlo, reemplazá [el PNG cuadrado](assets/shadowircd.png), ejecutá `.\tools\New-ShadowIcon.ps1` desde PowerShell en Windows y recompilá. La compilación normal y la cruzada usan el archivo ICO incluido en el repositorio.
 
 ## Compilación cruzada con Docker
 

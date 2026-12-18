@@ -60,10 +60,14 @@ foreach(target IN ITEMS ircd operhash)
 endforeach()
 target_include_directories(ircd PRIVATE "${PCRE2_INCLUDE_DIR}")
 target_link_libraries(ircd PRIVATE "${PCRE2_LIBRARY}" OpenSSL::SSL OpenSSL::Crypto)
-target_compile_options(ircd PRIVATE -fno-strict-aliasing)
+target_compile_options(ircd PRIVATE $<$<COMPILE_LANGUAGE:C>:-fno-strict-aliasing>)
 
 if(WIN32)
-  target_sources(ircd PRIVATE src/crypt.c src/inet_misc.c src/s_bsd_windows.c)
+  enable_language(RC)
+  target_sources(ircd PRIVATE src/crypt.c src/inet_misc.c src/s_bsd_windows.c assets/ircd.rc)
+  set_source_files_properties(assets/ircd.rc PROPERTIES
+    INCLUDE_DIRECTORIES "${CMAKE_CURRENT_SOURCE_DIR}/assets"
+    OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/shadowircd.ico")
   target_compile_definitions(ircd PRIVATE _WIN32_WINNT=0x0601 WIN32_LEAN_AND_MEAN NOMINMAX)
   target_compile_definitions(ircd PRIVATE PCRE2_STATIC)
   target_link_libraries(ircd PRIVATE ws2_32 iphlpapi psapi crypt32 user32 gdi32 advapi32 bcrypt)

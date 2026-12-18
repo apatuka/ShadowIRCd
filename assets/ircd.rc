@@ -1,0 +1,2 @@
+#define IDI_SHADOWIRCD 101
+IDI_SHADOWIRCD ICON "shadowircd.ico"
